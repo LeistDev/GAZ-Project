@@ -45,7 +45,6 @@ export class Sborka extends Exercise {
     this.el.sbUndo.onclick = () => this._undo();
     this._setPaletteEnabled(false);
     this._updateHud();
-    this._renderRound("");
     this._startRound();
   }
 
@@ -187,7 +186,6 @@ export class Sborka extends Exercise {
 
     this.totalPicks += this.length;
     this.correctPicks += this.picks.filter((type, index) => type === this.sequence[index]).length;
-    this._updateHud();
 
     if (allCorrect) {
       this.bestLength = Math.max(this.bestLength, this.length);
@@ -201,7 +199,7 @@ export class Sborka extends Exercise {
       this._emit("wrong");
     }
 
-    this._renderHud();
+    this._updateHud();
   }
 
   _endCheck() {

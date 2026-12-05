@@ -51,7 +51,6 @@ export class Partiya extends Exercise {
     this.el.answerMatch.addEventListener("click", this._onMatch = () => this._answer(true));
     this.el.answerNew.addEventListener("click", this._onNew = () => this._answer(false));
     this._updateHud();
-    this._renderRound("");
     this._nextTrial();
   }
 
@@ -99,7 +98,7 @@ export class Partiya extends Exercise {
       this._setAnswerEnabled(false);
       this.state = "warmup";
       this.phaseMs = WARM_MS;
-      this._message(`Запоминайте: ${this.n + 1} деталь без сравнения.`);
+      this._message(`Запоминайте. Сравнение начнётся с ${this.n + 1}-й детали.`);
     } else {
       this._setAnswerEnabled(true);
       this.state = "await";

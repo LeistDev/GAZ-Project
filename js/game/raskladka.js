@@ -43,7 +43,6 @@ export class Raskladka extends Exercise {
 
     this.el.rkGrid.addEventListener("click", this._onGridClick = (event) => this._onCell(event));
     this._updateHud();
-    this._renderRound("");
     this._startRound();
   }
 
