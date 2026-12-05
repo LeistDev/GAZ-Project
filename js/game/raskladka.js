@@ -201,7 +201,7 @@ export class Raskladka extends Exercise {
   _status(text, tone) {
     if (!this.el.rkStatus) return;
     this.el.rkStatus.textContent = text;
-    this.el.rkStatus.className = `rk-status${tone ? ` is-${tone}` : ""}`;
+    this.el.rkStatus.className = `rk__status${tone ? ` is-${tone}` : ""}`;
   }
 
   _updateHud() {

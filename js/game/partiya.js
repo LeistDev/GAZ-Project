@@ -45,7 +45,7 @@ export class Partiya extends Exercise {
 
     this.el.point.replaceChildren();
     this.el.ticks.replaceChildren();
-    this.el.point.className = "nb__part";
+    this.el.point.className = "nb__point";
     this._message("");
     this._feedback("Смотрите на детали. Отвечайте кнопками ниже.", "");
     this.el.answerMatch.addEventListener("click", this._onMatch = () => this._answer(true));
@@ -156,7 +156,7 @@ export class Partiya extends Exercise {
   }
 
   _renderPoint(type) {
-    this.el.point.className = "nb__part";
+    this.el.point.className = "nb__point";
     this.el.point.replaceChildren();
     const icon = document.createElement("span");
     icon.className = "part-icon";
@@ -218,7 +218,7 @@ export class Partiya extends Exercise {
     }
 
     if (this.state === "warmup" || this.state === "feedback") {
-      this.el.point.className = "nb__part";
+      this.el.point.className = "nb__point";
       this.state = "gap";
       this.phaseMs = GAP_MS;
       return;

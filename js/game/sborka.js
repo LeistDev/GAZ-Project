@@ -222,7 +222,7 @@ export class Sborka extends Exercise {
   _status(text, tone) {
     if (!this.el.sbStatus) return;
     this.el.sbStatus.textContent = text;
-    this.el.sbStatus.className = `sb-status${tone ? ` is-${tone}` : ""}`;
+    this.el.sbStatus.className = `sb__status${tone ? ` is-${tone}` : ""}`;
   }
 
   _updateHud() {

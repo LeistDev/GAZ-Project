@@ -68,7 +68,7 @@ function sanitize(raw) {
   const base = defaultState();
   if (!raw || typeof raw !== "object") return base;
 
-  /* Старые сохранения (внимание/реакция) сбрасывают прогресс, но не настройки. */
+  /* Старые сохранения прошлой версии сбрасывают прогресс, но не настройки. */
   const isCurrentVersion = raw.version === VERSION;
 
   const sessions = isCurrentVersion && Array.isArray(raw.sessions)
@@ -162,6 +162,7 @@ function applyOne(records, { exerciseId, volume = 0, accuracy = 0 }) {
 
 export function recordSession(state, session) {
   const improved = new Set();
+  const before = JSON.parse(JSON.stringify(state.records));
 
   if (session.mode === "daily" && Array.isArray(session.parts)) {
     session.parts.forEach((part) => {
@@ -186,6 +187,7 @@ export function recordSession(state, session) {
     isRecord: primaryImproved,
     improved: [...improved],
     records: state.records,
+    before,
   };
 }
 
