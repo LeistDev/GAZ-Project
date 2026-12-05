@@ -1,0 +1,104 @@
+/* Токены проекта. Источник — DESIGN.md. Новые цвета здесь не появляются. */
+:root {
+  /* base */
+  --ink: #0E1319;
+  --ink-2: #2A333D;
+  --steel-700: #3A4754;
+  --steel-500: #5B6B7C;
+  --steel-300: #AEB9C4;
+  --line: #D7DEE5;
+  --paper: #F2F4F6;
+  --white: #FFFFFF;
+
+  /* brand */
+  --gaz-blue: #123C8C;
+  --gaz-blue-600: #1A4FB0;
+  --gaz-blue-400: #3B78E7;
+  --gaz-blue-soft: #E6EEFB;
+
+  /* energy */
+  --fuel: #FF5A1F;
+  --fuel-600: #E8480F;
+  --fuel-soft: #FFE3D6;
+
+  /* stage */
+  --stage: #0C1420;
+  --stage-2: #101A28;
+  --stage-line: #1E2A3A;
+  --stage-grid: #162131;
+
+  /* semantic */
+  --success: #1FB574;
+  --warning: #F2B705;
+  --danger: #E5484D;
+  --info: #3B78E7;
+
+  /* parts */
+  --part-blue: #3B78E7;
+  --part-yellow: #F2B705;
+  --part-green: #1FB574;
+  --part-teal: #14B8A6;
+  --part-red: #E5484D;
+
+  /* type */
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --font-body: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  --text-3xl: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --text-4xl: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+
+  --leading-tight: 1.05;
+  --leading-snug: 1.25;
+  --leading-body: 1.55;
+
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.02em;
+
+  /* space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  --container: 1200px;
+  --container-narrow: 880px;
+  --gutter: clamp(16px, 4vw, 64px);
+
+  /* shape */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-full: 999px;
+
+  --border: 1px solid var(--line);
+  --border-stage: 1px solid var(--stage-line);
+
+  --shadow-pop: 0 8px 24px rgba(8, 12, 18, 0.18);
+  --shadow-modal: 0 24px 64px rgba(8, 12, 18, 0.35);
+  --inset-hairline: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* focus: производная от токенов, не новый цвет */
+  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--gaz-blue-400);
+  --focus-ring-stage: 0 0 0 2px var(--stage), 0 0 0 4px var(--gaz-blue-400);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --dur-4: 700ms;
+}
