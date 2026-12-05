@@ -36,6 +36,7 @@ export class Exercise {
     this.elapsed = 0;
     this._lastTs = 0;
     this.el.stage.classList.remove("is-paused");
+    this._message("");
     this._setup();
     this._addListeners();
     this._renderTime();
