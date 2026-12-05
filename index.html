@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Топливо для инноваций — когнитивный тренажёр</title>
+  <meta name="description" content="Короткие смены на конвейере: тренировка избирательного внимания, скорости реакции и переключаемости. Кейс №57, ГАЗ.">
+  <meta name="theme-color" content="#F2F4F6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/game.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-view="onboarding">
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <!-- Спрайт: детали конвейера и линейные иконки -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="part-bolt" viewBox="0 0 64 64">
+        <path d="M22 9h20l6 10-6 10H22l-6-10 6-10Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="32" cy="19" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M26 29v25M38 29v25M26 35h12M26 43h12M26 51h12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="part-gear" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="32" cy="32" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g stroke="currentColor" stroke-width="6" stroke-linecap="butt">
+          <path d="M32 12v6M32 46v6M12 32h6M46 32h6M17.9 17.9l4.2 4.2M41.9 41.9l4.2 4.2M46.1 17.9l-4.2 4.2M22.1 41.9l-4.2 4.2"/>
+        </g>
+      </symbol>
+      <symbol id="part-piston" viewBox="0 0 64 64">
+        <path d="M20 10h24v18H20z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M20 16h24M20 22h24" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M32 28v16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="50" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M22 58h20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="part-bearing" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="32" cy="32" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor">
+          <circle cx="46.25" cy="32" r="2.6"/>
+          <circle cx="39.1" cy="44.3" r="2.6"/>
+          <circle cx="25.1" cy="44.3" r="2.6"/>
+          <circle cx="17.75" cy="32" r="2.6"/>
+          <circle cx="25.1" cy="19.7" r="2.6"/>
+          <circle cx="39.1" cy="19.7" r="2.6"/>
+        </g>
+      </symbol>
+      <symbol id="part-filter" viewBox="0 0 64 64">
+        <rect x="11" y="16" width="42" height="32" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M18 18v28M24 18v28M30 18v28M36 18v28M42 18v28M48 18v28" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M7 26h4M7 38h4M53 26h4M53 38h4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="part-crack" viewBox="0 0 64 64">
+        <path d="M20 8l6 13-9 8 11 8-5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M26 21l8 5M17 29l-6-3M28 37l7 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M8 5.5v13l10-6.5-10-6.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M15 5l-7 7 7 7M8 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.75"/>
+        <path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.75"/>
+        <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.75"/>
+        <circle cx="12" cy="12" r="1" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24">
+        <path d="M12 3.5c3.4 3.1 5.5 6 5.5 9.2A5.5 5.5 0 0 1 12 18.2a5.5 5.5 0 0 1-5.5-5.5c0-1.7.8-3.2 2.2-4.8.3 1.2.9 2 1.8 2.5.2-2.4.5-4.3 1.5-6.9Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24">
+        <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+        <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24">
+        <path d="M4.5 10.5A7.5 7.5 0 1 1 5 15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        <path d="M4 5.5v5h5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="header__inner">
+      <a class="brand" href="#main" data-nav="onboarding" aria-label="Топливо для инноваций — на главную">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <path d="M20 2.8 35 11v18L20 37.2 5 29V11L20 2.8Z" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M22.5 10 14 22h6l-2.5 8L26 18h-6l2.5-8Z" fill="var(--fuel)"/>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <strong>Топливо для инноваций</strong>
+          <span class="brand__meta">кейс 57 · ГАЗ</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Основное меню">
+        <button class="nav-link" type="button" data-nav="modes">Смены</button>
+        <button class="nav-link" type="button" data-nav="progress">Прогресс</button>
+        <button class="nav-link" type="button" data-nav="settings">Настройки</button>
+        <button class="nav-link" type="button" data-nav="about">О проекте</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Онбординг -->
+    <section class="screen screen--onboarding" data-screen="onboarding" aria-labelledby="onboarding-title">
+      <div class="container">
+        <div class="hero">
+          <div class="hero__copy">
+            <p class="kicker">Когнитивный тренажёр · внимание и реакция</p>
+            <h1 id="onboarding-title">Тренируй внимание как мышцу.</h1>
+            <p class="lede">Короткие смены на конвейере: замечайте нужные детали, переключайтесь между правилами и следите за точностью. Три минуты — и концентрация снова в тонусе.</p>
+            <div class="hero__actions">
+              <button class="btn btn--primary btn--lg" type="button" data-nav="modes">Начать смену</button>
+              <a class="btn btn--secondary btn--lg" href="#how-it-works">Как это работает</a>
+            </div>
+            <dl class="hero__facts">
+              <div>
+                <dt>Смена</dt>
+                <dd class="mono">3 мин</dd>
+              </div>
+              <div>
+                <dt>Правила</dt>
+                <dd class="mono">3</dd>
+              </div>
+              <div>
+                <dt>Регистрация</dt>
+                <dd>не нужна</dd>
+              </div>
+            </dl>
+          </div>
+
+          <figure class="demo" aria-label="Пример игровой смены: счёт, серия, правило и лента деталей">
+            <div class="demo__top">
+              <span class="demo__tag"><span class="demo__dot" aria-hidden="true"></span> Демо-лента</span>
+              <span class="demo__tele mono">00:42</span>
+            </div>
+            <div class="demo__hud">
+              <div>
+                <span class="demo__label">Счёт</span>
+                <strong class="mono">1 240</strong>
+              </div>
+              <div>
+                <span class="demo__label">Серия</span>
+                <strong class="mono demo__streak">×7</strong>
+              </div>
+            </div>
+            <div class="demo__rule">
+              <span class="demo__label">Правило</span>
+              <strong>Только шестерни</strong>
+            </div>
+            <div class="demo__belt" aria-hidden="true">
+              <div class="demo__rail"></div>
+              <span class="demo__part is-bolt"><svg><use href="#part-bolt"/></svg></span>
+              <span class="demo__part is-gear is-target"><svg><use href="#part-gear"/></svg></span>
+              <span class="demo__part is-piston"><svg><use href="#part-piston"/></svg></span>
+              <span class="demo__part is-bearing"><svg><use href="#part-bearing"/></svg></span>
+              <span class="demo__part is-filter is-defect"><svg><use href="#part-filter"/></svg><svg class="demo__crack" aria-hidden="true"><use href="#part-crack"/></svg></span>
+            </div>
+            <figcaption>Смена: правило, счёт и лента. Цель — только шестерни.</figcaption>
+          </figure>
+        </div>
+
+        <aside class="note" aria-label="Почему тренировка работает">
+          <span class="note__mark" aria-hidden="true"></span>
+          <p><strong>Мозг меняется под нагрузкой</strong> — это нейропластичность. Регулярная короткая тренировка помогает поддерживать внимание и переключаемость. Это не лечение и не «прокачка IQ».</p>
+        </aside>
+
+        <section class="how" id="how-it-works" aria-labelledby="how-title">
+          <div class="how__head">
+            <h2 id="how-title">Как проходит смена</h2>
+            <p class="muted">Один экран, одно правило, три минуты.</p>
+          </div>
+          <ol class="steps">
+            <li class="step">
+              <span class="step__num mono">01</span>
+              <h3>Выберите темп</h3>
+              <p>Смена на три минуты, разминка на две или испытание на одну. Начните со смены.</p>
+            </li>
+            <li class="step">
+              <span class="step__num mono">02</span>
+              <h3>Держите правило</h3>
+              <p>Нажимайте только целевые детали. Правило меняется по ходу: форма, цвет, дефект.</p>
+            </li>
+            <li class="step">
+              <span class="step__num mono">03</span>
+              <h3>Смотрите отчёт</h3>
+              <p>После смены — точность, время реакции, переключение и одна рекомендация.</p>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </section>
+
+    <!-- Выбор режима -->
+    <section class="screen" data-screen="modes" aria-labelledby="modes-title" hidden>
+      <div class="container">
+        <div class="screen__head">
+          <p class="kicker">Режим тренировки</p>
+          <h1 id="modes-title">Выберите смену</h1>
+          <p class="lede">Начните с короткой смены. Если хочется быстрее — возьмите испытание. Если нужно войти в ритм — разминку.</p>
+        </div>
+
+        <div class="modes">
+          <article class="mode mode--feature">
+            <div class="mode__head">
+              <span class="mode__tag">Основной режим</span>
+              <span class="mode__time mono">3 мин</span>
+            </div>
+            <div class="mode__body">
+              <h2>Смена</h2>
+              <p>Четыре раунда по 45 секунд. Правило меняется каждые 14 секунд, темп растёт при точности выше 85%.</p>
+              <ul class="mode__facts">
+                <li><span>Раунды</span><strong class="mono">4 × 45 с</strong></li>
+                <li><span>Правила</span><strong>форма · цвет · дефект</strong></li>
+                <li><span>Отчёт</span><strong>4 метрики</strong></li>
+              </ul>
+            </div>
+            <div class="mode__rounds" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="mode__foot">
+              <button class="btn btn--primary btn--lg" type="button" data-start="shift">Начать смену</button>
+              <span class="mode__note">Клавиатура, тап, пауза</span>
+            </div>
+          </article>
+
+          <div class="modes__side">
+            <article class="mode mode--side">
+              <div class="mode__head">
+                <span class="mode__tag mode__tag--quiet">Разминка</span>
+                <span class="mode__time mono">2 мин</span>
+              </div>
+              <h3>Войти в ритм</h3>
+              <p>Два раунда по 60 секунд. Правило меняется реже, лента спокойнее.</p>
+              <button class="btn btn--secondary" type="button" data-start="warmup">Начать разминку</button>
+            </article>
+
+            <article class="mode mode--side">
+              <div class="mode__head">
+                <span class="mode__tag mode__tag--quiet">Испытание</span>
+                <span class="mode__time mono">1 мин</span>
+              </div>
+              <h3>Проверить темп</h3>
+              <p>Один раунд на 60 секунд. Скорость выше, правило меняется каждые 10 секунд.</p>
+              <button class="btn btn--secondary" type="button" data-start="challenge">Начать испытание</button>
+            </article>
+          </div>
+        </div>
+
+        <p class="modes__hint">Прогресс хранится только в этом браузере. Без аккаунта и отправки данных.</p>
+      </div>
+    </section>
+
+    <!-- Игра -->
+    <section class="screen screen--game" data-screen="game" aria-label="Игровая смена" hidden>
+      <div class="stage" id="stage" tabindex="-1">
+        <header class="hud" aria-label="Показатели смены">
+          <div class="hud__cell hud__cell--time">
+            <span class="hud__label">Осталось</span>
+            <span class="hud__value" id="hud-time">00:45</span>
+            <span class="hud__bar" aria-hidden="true"><span class="hud__bar-fill" id="hud-time-bar"></span></span>
+          </div>
+
+          <div class="hud__rule" id="hud-rule">
+            <div class="hud__rule-badge" id="hud-rule-badge" aria-hidden="true"></div>
+            <div class="hud__rule-text">
+              <span class="hud__label">Правило</span>
+              <strong id="hud-rule-text">Только шестерни</strong>
+              <span class="hud__rule-hint" id="hud-rule-hint">Форма · зубчатый круг</span>
+            </div>
+          </div>
+
+          <div class="hud__cell hud__cell--score">
+            <span class="hud__label">Счёт</span>
+            <span class="hud__value" id="hud-score">0</span>
+          </div>
+
+          <div class="hud__cell hud__cell--streak">
+            <span class="hud__label">Серия</span>
+            <span class="hud__value hud__value--fuel" id="hud-streak">×0</span>
+          </div>
+
+          <button class="hud__pause" id="btn-pause" type="button" aria-label="Пауза" title="Пауза (Esc)">
+            <svg aria-hidden="true"><use href="#i-pause"/></svg>
+          </button>
+        </header>
+
+        <div class="stage__meta">
+          <span class="stage__round mono" id="hud-round">Раунд 1 / 4</span>
+          <span class="stage__hint">
+            Тап по детали · <kbd>A</kbd> <kbd>D</kbd> выбор · <kbd>Space</kbd> удар · <kbd>Esc</kbd> пауза
+          </span>
+        </div>
+
+        <div class="belt" id="belt" aria-label="Лента конвейера. Нажимайте только целевые детали.">
+          <div class="belt__band" aria-hidden="true"></div>
+          <div class="belt__parts" id="belt-parts"></div>
+          <p class="belt__hint" id="belt-hint">Приготовьтесь…</p>
+        </div>
+
+        <div class="stage__foot">
+          <p class="feedback" id="feedback" role="status" aria-live="polite">Смена начнётся через мгновение</p>
+          <span class="stage__case mono">кейс 57 · ГАЗ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Результат -->
+    <section class="screen" data-screen="result" aria-labelledby="result-title" hidden>
+      <div class="container">
+        <div class="screen__head">
+          <p class="kicker">Смена завершена</p>
+          <h1 id="result-title">Результат</h1>
+          <p class="muted" id="result-mode">Смена · 4 раунда</p>
+        </div>
+
+        <div class="result">
+          <div class="result__score">
+            <span class="result__label">Очки</span>
+            <span class="result__value mono" id="result-score">0</span>
+            <span class="record" id="result-record" hidden>Личный рекорд</span>
+            <p class="result__delta" id="result-delta"></p>
+          </div>
+
+          <div class="result__metrics" id="result-metrics"></div>
+        </div>
+
+        <aside class="recommendation" aria-labelledby="recommendation-title">
+          <span class="recommendation__mark" aria-hidden="true"></span>
+          <div>
+            <h2 id="recommendation-title">Рекомендация</h2>
+            <p id="result-recommendation">Сыграйте смену, чтобы получить рекомендацию.</p>
+          </div>
+        </aside>
+
+        <div class="result__actions">
+          <button class="btn btn--primary btn--lg" type="button" data-again>Ещё смену</button>
+          <button class="btn btn--secondary btn--lg" type="button" data-nav="progress">Смотреть прогресс</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Прогресс -->
+    <section class="screen" data-screen="progress" aria-labelledby="progress-title" hidden>
+      <div class="container">
+        <div class="screen__head">
+          <p class="kicker">Личный прогресс</p>
+          <h1 id="progress-title">Прогресс</h1>
+          <p class="lede">Короткие смены складываются в картину: рекорд, точность и дни подряд.</p>
+        </div>
+
+        <div class="summary" aria-label="Сводка">
+          <div class="summary__item">
+            <span class="summary__label">Личный рекорд</span>
+            <span class="summary__value mono" id="progress-best">0</span>
+          </div>
+          <div class="summary__item">
+            <span class="summary__label">Дней подряд</span>
+            <span class="summary__value mono" id="progress-streak">0</span>
+          </div>
+          <div class="summary__item">
+            <span class="summary__label">Смен всего</span>
+            <span class="summary__value mono" id="progress-total">0</span>
+          </div>
+        </div>
+
+        <div class="progress-empty" id="progress-empty" hidden>
+          <span class="progress-empty__icon" aria-hidden="true"><svg><use href="#i-target"/></svg></span>
+          <h2>Пока пусто</h2>
+          <p>Первая смена займёт три минуты. После неё здесь появятся рекорд, история и серия дней.</p>
+          <button class="btn btn--primary" type="button" data-nav="modes">Начать смену</button>
+        </div>
+
+        <div id="progress-data" hidden>
+          <section class="chart-block" aria-labelledby="chart-title">
+            <div class="chart-block__head">
+              <h2 id="chart-title">Последние смены</h2>
+              <span class="chart-block__note mono" id="chart-note">очки</span>
+            </div>
+            <div class="chart" id="progress-chart" role="img" aria-label="График очков за последние смены"></div>
+          </section>
+
+          <section class="history" aria-labelledby="history-title">
+            <div class="history__head">
+              <h2 id="history-title">История</h2>
+              <span class="muted">последние 10</span>
+            </div>
+            <ol class="history__list" id="history-list"></ol>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Настройки -->
+    <section class="screen" data-screen="settings" aria-labelledby="settings-title" hidden>
+      <div class="container">
+        <div class="screen__head">
+          <p class="kicker">Параметры</p>
+          <h1 id="settings-title">Настройки</h1>
+          <p class="lede">Звук, движение и данные. Всё хранится локально и применяется сразу.</p>
+        </div>
+
+        <div class="settings">
+          <section class="settings__group" aria-labelledby="settings-train">
+            <h2 id="settings-train">Тренировка</h2>
+            <div class="setting">
+              <div class="setting__text">
+                <span class="setting__name" id="sound-label">Звук</span>
+                <p>Короткие сигналы попадания и промаха. По умолчанию выключен.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-sound" role="switch" aria-labelledby="sound-label">
+                <span class="switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="settings__group" aria-labelledby="settings-access">
+            <h2 id="settings-access">Доступность</h2>
+            <div class="setting">
+              <div class="setting__text">
+                <span class="setting__name" id="motion-label">Меньше движения</span>
+                <p>Отключает декоративные анимации. Детали на ленте продолжают двигаться — это часть игры.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-motion" role="switch" aria-labelledby="motion-label">
+                <span class="switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting setting--static">
+              <div class="setting__text">
+                <span class="setting__name">Клавиатура</span>
+                <p><kbd>A</kbd> / <kbd>D</kbd> или <kbd>←</kbd> / <kbd>→</kbd> — выбор детали, <kbd>Space</kbd> — удар, <kbd>Esc</kbd> — пауза.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings__group" aria-labelledby="settings-data">
+            <h2 id="settings-data">Данные</h2>
+            <div class="setting">
+              <div class="setting__text">
+                <span class="setting__name">Сбросить прогресс</span>
+                <p>Удаляет историю смен, рекорд и серию дней. Настройки останутся.</p>
+              </div>
+              <button class="btn btn--danger btn--sm" type="button" id="btn-reset">Сбросить</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- О проекте -->
+    <section class="screen" data-screen="about" aria-labelledby="about-title" hidden>
+      <div class="container">
+        <div class="screen__head">
+          <p class="kicker">Кейс №57 · Горьковский автомобильный завод</p>
+          <h1 id="about-title">О проекте</h1>
+          <p class="lede">«Топливо для инноваций» — учебный кейс-чемпионат Кванториума и ШРД. Тренажёр тренирует внимание, реакцию и переключаемость в метафоре смены на конвейере.</p>
+        </div>
+
+        <div class="about">
+          <div class="about__main">
+            <h2>Задача</h2>
+            <p>Современная работа требует держать в голове несколько задач сразу. Информационная перегрузка снижает концентрацию и скорость решений. Тренажёр даёт короткую, понятную нагрузку на избирательное внимание и переключение между правилами.</p>
+            <h2>Как устроена игра</h2>
+            <p>На ленте появляются пять типов деталей: болт, шестерня, поршень, подшипник и фильтр. Правило задаёт, какие детали целевые — по форме, по цвету или по дефекту. Правило меняется по ходу смены. В конце — точность, среднее время реакции и стоимость переключения.</p>
+            <h2>Команда</h2>
+            <p>Роли распределены по ТЗ кейса: социолог, креативный директор, руководитель и IT-специалист. Имена участников добавляются к защите проекта.</p>
+          </div>
+
+          <aside class="about__side">
+            <div class="about__fact">
+              <span class="about__fact-label">Кейс</span>
+              <strong class="mono">№ 57</strong>
+            </div>
+            <div class="about__fact">
+              <span class="about__fact-label">Компания</span>
+              <strong>ГАЗ, Нижний Новгород</strong>
+            </div>
+            <div class="about__fact">
+              <span class="about__fact-label">Формат</span>
+              <strong>веб-тренажёр, zero-build</strong>
+            </div>
+            <div class="about__fact">
+              <span class="about__fact-label">Данные</span>
+              <strong>только localStorage</strong>
+            </div>
+          </aside>
+        </div>
+
+        <section class="sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Ориентиры</h2>
+          <p class="muted">Тренажёры, которые разбирали на этапе исследования. Ссылки ведут на официальные сайты.</p>
+          <ul class="sources__list">
+            <li><a href="https://www.lumosity.com/" target="_blank" rel="noopener noreferrer">Lumosity</a><span>вариативность игр и адаптивная сложность</span></li>
+            <li><a href="https://www.neuronation.com/" target="_blank" rel="noopener noreferrer">NeuroNation</a><span>научная подача и персональные курсы</span></li>
+            <li><a href="https://www.peak.net/" target="_blank" rel="noopener noreferrer">Peak</a><span>короткие сессии и понятная статистика</span></li>
+            <li><a href="https://wikium.ru/" target="_blank" rel="noopener noreferrer">Викиум</a><span>русский язык и геймификация</span></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer__inner">
+      <p class="footer__note">Учебный проект кейс-чемпионата. Не медицинский инструмент и не заменяет консультацию специалиста.</p>
+      <nav class="footer__nav" aria-label="Дополнительное меню">
+        <button type="button" data-nav="modes">Смены</button>
+        <button type="button" data-nav="progress">Прогресс</button>
+        <button type="button" data-nav="settings">Настройки</button>
+        <button type="button" data-nav="about">О проекте</button>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-hidden="true"></div>
+  <div class="visually-hidden" id="live-region" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog class="dialog dialog--pause" id="pause-dialog" aria-labelledby="pause-title" aria-describedby="pause-text">
+    <div class="dialog__panel">
+      <p class="kicker">Смена на паузе</p>
+      <h2 id="pause-title">Передохните</h2>
+      <p class="muted" id="pause-text">Таймер и лента остановлены. Текущее правило сохранится.</p>
+      <dl class="pause__stats">
+        <div><dt>Счёт</dt><dd class="mono" id="pause-score">0</dd></div>
+        <div><dt>Раунд</dt><dd class="mono" id="pause-round">1 / 4</dd></div>
+        <div><dt>Серия</dt><dd class="mono" id="pause-streak">×0</dd></div>
+      </dl>
+      <div class="dialog__actions">
+        <button class="btn btn--primary btn--lg" type="button" id="pause-resume">Продолжить</button>
+        <button class="btn btn--secondary btn--lg" type="button" id="pause-exit">Выйти на выбор смены</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="dialog__panel">
+      <h2 id="confirm-title">Сбросить прогресс?</h2>
+      <p class="muted" id="confirm-text">История смен, рекорд и серия дней будут удалены. Это действие нельзя отменить.</p>
+      <div class="dialog__actions">
+        <button class="btn btn--secondary" type="button" id="confirm-cancel">Отмена</button>
+        <button class="btn btn--danger" type="submit" value="confirm" id="confirm-ok">Сбросить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript>
+    <p style="padding: 24px; font-family: sans-serif;">Для игры нужен JavaScript. Включите его в браузере и обновите страницу.</p>
+  </noscript>
+</body>
+</html>
