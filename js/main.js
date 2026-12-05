@@ -46,6 +46,7 @@ const elements = {
   sbUndo: byId("sb-undo"),
   rkGrid: byId("rk-grid"),
   rkStatus: byId("rk-status"),
+  rkCheck: byId("rk-check"),
 };
 
 const scenes = {

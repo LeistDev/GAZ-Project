@@ -1,7 +1,8 @@
 /* «Раскладка» — зрительно-пространственная память.
    На сетке слотов часть ячеек занята деталями. Показ краткий, затем детали
    скрываются — игрок отмечает, где они были. Число деталей и размер сетки
-   растут при успехе. */
+   растут при успехе. Проверка — по кнопке «Проверить», чтобы случайный
+   мимо-тап не засчитывался как ошибка памяти. */
 import { Exercise } from "./base.js";
 import { paintPart } from "./dom.js";
 import { PARTS, randomType } from "./parts.js";
@@ -42,12 +43,15 @@ export class Raskladka extends Exercise {
     this.phaseMs = 0;
 
     this.el.rkGrid.addEventListener("click", this._onGridClick = (event) => this._onCell(event));
+    this.el.rkCheck.disabled = true;
+    this.el.rkCheck.addEventListener("click", this._onCheck = () => this._enterCheck());
     this._updateHud();
     this._startRound();
   }
 
   _cleanup() {
     this.el.rkGrid.removeEventListener("click", this._onGridClick);
+    this.el.rkCheck.removeEventListener("click", this._onCheck);
   }
 
   _level() {
@@ -70,6 +74,7 @@ export class Raskladka extends Exercise {
     pool.slice(0, count).forEach((index) => this.targets.add(index));
 
     this._buildGrid();
+    this.el.rkCheck.disabled = true;
 
     const showMs = Math.min(3600, 1400 + count * 260);
     this.state = "show";
@@ -119,6 +124,8 @@ export class Raskladka extends Exercise {
 
   _enterInput() {
     this.state = "input";
+    this.marks = new Set();
+    this.el.rkCheck.disabled = true;
     this.el.rkGrid.querySelectorAll(".rk-cell").forEach((cell) => {
       cell.classList.remove("is-target");
       cell.classList.add("is-empty");
@@ -127,7 +134,7 @@ export class Raskladka extends Exercise {
       cell.setAttribute("aria-label", `Ячейка ${Number(cell.dataset.index) + 1}${label}`);
     });
     this._status(`Отметьте ${this.count} ${this._plural(this.count)}: 0 из ${this.count}`, "");
-    this._feedback("Отмечайте ячейки, где были детали. Цвет — не подсказка.", "");
+    this._feedback("Отмечайте ячейки, где были детали. Затем — «Проверить».", "");
   }
 
   _onCell(event) {
@@ -146,11 +153,19 @@ export class Raskladka extends Exercise {
       this._emit("pick");
     }
 
-    this._status(`Отметьте ${this.count} ${this._plural(this.count)}: ${this.marks.size} из ${this.count}`, "");
-    if (this.marks.size === this.count) this._enterCheck();
+    const ready = this.marks.size === this.count;
+    this.el.rkCheck.disabled = !ready;
+    this._status(
+      ready
+        ? `Готово: ${this.count} ${this._plural(this.count)}. Нажмите «Проверить».`
+        : `Отметьте ${this.count} ${this._plural(this.count)}: ${this.marks.size} из ${this.count}`,
+      ""
+    );
   }
 
   _enterCheck() {
+    if (this.state !== "input" || this.marks.size !== this.count) return;
+    this.el.rkCheck.disabled = true;
     this.state = "check";
     this.phaseMs = CHECK_MS;
 
@@ -259,6 +274,13 @@ export class Raskladka extends Exercise {
 
   _onKey(event) {
     if (!this.running || this.paused || this.state !== "input") return;
+    if (event.code === "Enter" || event.code === "NumpadEnter") {
+      if (this.marks.size === this.count) {
+        event.preventDefault();
+        this._enterCheck();
+      }
+      return;
+    }
     const cell = document.activeElement;
     if (!cell || !cell.classList.contains("rk-cell")) return;
 

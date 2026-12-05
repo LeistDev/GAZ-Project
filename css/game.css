@@ -564,7 +564,9 @@
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
   gap: clamp(8px, 1.6vw, 14px);
-  width: min(100%, 460px);
+  /* Ограничиваем и шириной, и высотой вьюпорта, чтобы статус и кнопка
+     «Проверить» оставались в кадре на невысоких экранах. */
+  width: min(100%, 460px, 54dvh);
   margin-inline: auto;
 }
 
@@ -636,6 +638,17 @@
 
 .rk__status.is-bad {
   color: var(--danger);
+}
+
+.rk__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
+.rk__actions .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Нижняя строка */
