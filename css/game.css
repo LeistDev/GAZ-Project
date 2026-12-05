@@ -680,6 +680,11 @@
     padding: var(--space-3);
   }
 
+  .hud__cell--time { grid-area: time; }
+  .hud__cell--level { grid-area: level; }
+  .hud__cell--metric { grid-area: metric; }
+  .hud__pause { grid-area: pause; }
+
   .hud__value {
     font-size: var(--text-xl);
   }
