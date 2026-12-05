@@ -1,0 +1,281 @@
+/* «Раскладка» — зрительно-пространственная память.
+   На сетке слотов часть ячеек занята деталями. Показ краткий, затем детали
+   скрываются — игрок отмечает, где они были. Число деталей и размер сетки
+   растут при успехе. */
+import { Exercise } from "./base.js";
+import { paintPart } from "./dom.js";
+import { PARTS, randomType } from "./parts.js";
+
+const LEVELS = [
+  { cols: 3, count: 3 },
+  { cols: 3, count: 4 },
+  { cols: 3, count: 5 },
+  { cols: 4, count: 4 },
+  { cols: 4, count: 5 },
+  { cols: 4, count: 6 },
+  { cols: 4, count: 7 },
+  { cols: 4, count: 8 },
+];
+
+const DEFAULT_ROUNDS = 6;
+const CHECK_MS = 1700;
+
+export class Raskladka extends Exercise {
+  get exerciseId() {
+    return "raskladka";
+  }
+
+  get exerciseTitle() {
+    return "Раскладка";
+  }
+
+  _setup() {
+    this.rounds = this.options.rounds || DEFAULT_ROUNDS;
+    this.levelIndex = 0;
+    this.round = 0;
+    this.bestCorrect = 0;
+    this.correctTotal = 0;
+    this.targetTotal = 0;
+    this.targets = new Set();
+    this.marks = new Set();
+    this.state = "idle";
+    this.phaseMs = 0;
+
+    this.el.rkGrid.addEventListener("click", this._onGridClick = (event) => this._onCell(event));
+    this._updateHud();
+    this._renderRound("");
+    this._startRound();
+  }
+
+  _cleanup() {
+    this.el.rkGrid.removeEventListener("click", this._onGridClick);
+  }
+
+  _level() {
+    return LEVELS[Math.min(this.levelIndex, LEVELS.length - 1)];
+  }
+
+  _startRound() {
+    const { cols, count } = this._level();
+    this.cols = cols;
+    this.count = count;
+    this.marks = new Set();
+    this.targets = new Set();
+
+    const total = cols * cols;
+    const pool = [...Array(total).keys()];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    pool.slice(0, count).forEach((index) => this.targets.add(index));
+
+    this._buildGrid();
+
+    const showMs = Math.min(3600, 1400 + count * 260);
+    this.state = "show";
+    this.phaseMs = showMs;
+    this._status("Запомните, где детали.", "");
+    this._feedback(`Сетка ${cols}×${cols}, ${count} ${this._plural(count)}.`, "");
+    this._updateHud();
+    this._renderRound(`Раунд ${this.round + 1} / ${this.rounds} · ${count} ${this._plural(count)}`);
+  }
+
+  _plural(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return "деталь";
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "детали";
+    return "деталей";
+  }
+
+  _buildGrid() {
+    const grid = this.el.rkGrid;
+    grid.replaceChildren();
+    grid.style.setProperty("--cols", String(this.cols));
+    grid.classList.toggle("rk-grid--wide", this.cols >= 4);
+
+    const total = this.cols * this.cols;
+    for (let index = 0; index < total; index += 1) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "rk-cell";
+      cell.dataset.index = String(index);
+      cell.style.setProperty("--i", String(index));
+      cell.setAttribute("aria-label", `Ячейка ${index + 1}`);
+
+      if (this.targets.has(index)) {
+        cell.classList.add("is-target");
+        const type = randomType();
+        const icon = document.createElement("span");
+        icon.className = "part-icon";
+        paintPart(icon, type);
+        cell.appendChild(icon);
+        cell.dataset.part = PARTS[type].name;
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+
+  _enterInput() {
+    this.state = "input";
+    this.el.rkGrid.querySelectorAll(".rk-cell").forEach((cell) => {
+      cell.classList.remove("is-target");
+      cell.classList.add("is-empty");
+      cell.querySelector(".part-icon")?.remove();
+      const label = cell.dataset.part ? `, там была деталь ${cell.dataset.part}` : "";
+      cell.setAttribute("aria-label", `Ячейка ${Number(cell.dataset.index) + 1}${label}`);
+    });
+    this._status(`Отметьте ${this.count} ${this._plural(this.count)}: 0 из ${this.count}`, "");
+    this._feedback("Отмечайте ячейки, где были детали. Цвет — не подсказка.", "");
+  }
+
+  _onCell(event) {
+    const cell = event.target.closest(".rk-cell");
+    if (!cell) return;
+    const index = Number(cell.dataset.index);
+    if (this.state !== "input") return;
+
+    if (this.marks.has(index)) {
+      this.marks.delete(index);
+      cell.classList.remove("is-marked");
+    } else {
+      if (this.marks.size >= this.count) return;
+      this.marks.add(index);
+      cell.classList.add("is-marked");
+      this._emit("pick");
+    }
+
+    this._status(`Отметьте ${this.count} ${this._plural(this.count)}: ${this.marks.size} из ${this.count}`, "");
+    if (this.marks.size === this.count) this._enterCheck();
+  }
+
+  _enterCheck() {
+    this.state = "check";
+    this.phaseMs = CHECK_MS;
+
+    let correct = 0;
+    this.el.rkGrid.querySelectorAll(".rk-cell").forEach((cell) => {
+      const index = Number(cell.dataset.index);
+      const isTarget = this.targets.has(index);
+      const isMarked = this.marks.has(index);
+      if (isTarget && isMarked) {
+        cell.classList.add("is-correct");
+        correct += 1;
+      } else if (isMarked) {
+        cell.classList.add("is-wrong");
+      } else if (isTarget) {
+        cell.classList.add("is-missed");
+      }
+      cell.disabled = true;
+    });
+
+    this.correctTotal += correct;
+    this.targetTotal += this.count;
+    this.bestCorrect = Math.max(this.bestCorrect, correct);
+    this._updateHud();
+
+    const perfect = correct === this.count;
+    if (perfect) {
+      this._status(`Верно: ${correct} из ${this.count}.`, "hit");
+      this._feedback("Все позиции восстановлены. Дальше сложнее.", "hit");
+      this._emit("correct");
+      this.levelIndex = Math.min(this.levelIndex + 1, LEVELS.length - 1);
+    } else {
+      this._status(`Верно ${correct} из ${this.count}.`, "bad");
+      this._feedback("Часть позиций перепутана. Следующая раскладка той же сложности.", "bad");
+      this._emit("wrong");
+    }
+  }
+
+  _endCheck() {
+    this.round += 1;
+    if (this.round >= this.rounds) {
+      this._finish(this._result());
+      return;
+    }
+    this._startRound();
+  }
+
+  _status(text, tone) {
+    if (!this.el.rkStatus) return;
+    this.el.rkStatus.textContent = text;
+    this.el.rkStatus.className = `rk-status${tone ? ` is-${tone}` : ""}`;
+  }
+
+  _updateHud() {
+    this._renderHud({
+      levelLabel: "Деталей",
+      level: String(this.count),
+      metricLabel: "Верно",
+      metric: `${this.bestCorrect}`,
+    });
+  }
+
+  _update(dt) {
+    if (this.state === "show") {
+      this.phaseMs -= dt;
+      if (this.phaseMs > 0) return;
+      this._enterInput();
+      return;
+    }
+    if (this.state === "check") {
+      this.phaseMs -= dt;
+      if (this.phaseMs > 0) return;
+      this._endCheck();
+    }
+  }
+
+  _result() {
+    const accuracy = this.targetTotal
+      ? Math.round((this.correctTotal / this.targetTotal) * 100)
+      : 0;
+    return {
+      exerciseId: "raskladka",
+      exerciseTitle: "Раскладка",
+      volume: this.bestCorrect,
+      level: this.bestCorrect,
+      positions: this.bestCorrect,
+      accuracy,
+      rounds: this.round,
+      correctTotal: this.correctTotal,
+      targetTotal: this.targetTotal,
+      durationMs: Math.round(this.elapsed),
+    };
+  }
+
+  getStats() {
+    const accuracy = this.targetTotal
+      ? Math.round((this.correctTotal / this.targetTotal) * 100)
+      : 0;
+    return {
+      time: this.el.time ? this.el.time.textContent : "",
+      levelLabel: "Деталей",
+      level: String(this.count),
+      metricLabel: "Верно",
+      metric: String(this.bestCorrect),
+    };
+  }
+
+  _onKey(event) {
+    if (!this.running || this.paused || this.state !== "input") return;
+    const cell = document.activeElement;
+    if (!cell || !cell.classList.contains("rk-cell")) return;
+
+    const index = Number(cell.dataset.index);
+    const row = Math.floor(index / this.cols);
+    const col = index % this.cols;
+    let next = null;
+
+    if (event.code === "ArrowRight" && col < this.cols - 1) next = index + 1;
+    if (event.code === "ArrowLeft" && col > 0) next = index - 1;
+    if (event.code === "ArrowDown" && row < this.cols - 1) next = index + this.cols;
+    if (event.code === "ArrowUp" && row > 0) next = index - this.cols;
+    if (next === null) return;
+
+    event.preventDefault();
+    const target = this.el.rkGrid.querySelector(`.rk-cell[data-index="${next}"]`);
+    if (target) target.focus();
+  }
+}
