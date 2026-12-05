@@ -22,9 +22,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body[data-view="game"] {
-  background: var(--stage);
-}
+/* На игровом экране фон остаётся светлым: тёмная сцена — отдельная панель. */
 
 img,
 svg {
@@ -198,7 +196,6 @@ h3 {
   border-bottom: var(--border);
 }
 
-body[data-view="game"] .site-header,
 body[data-view="game"] .site-footer {
   display: none;
 }

@@ -1,11 +1,8 @@
 /* Игровая сцена: HUD, три упражнения на память, пауза. */
 .screen.screen--game {
   display: flex;
-  min-height: 100dvh;
-  padding-block: clamp(12px, 2vh, 24px);
+  padding-block: clamp(16px, 2.6vh, 32px);
   padding-inline: clamp(12px, 3vw, 32px);
-  background: var(--stage);
-  color: var(--white);
   overflow-x: hidden;
 }
 
@@ -21,14 +18,22 @@
   gap: clamp(10px, 1.6vh, 18px);
   width: 100%;
   max-width: 1120px;
-  min-height: min(760px, calc(100dvh - clamp(24px, 4vh, 48px)));
+  min-height: min(720px, calc(100dvh - 130px));
   margin: auto;
+  padding: clamp(16px, 2.4vh, 28px) clamp(16px, 2.4vw, 28px);
+  overflow: hidden;
+  border: 1px solid var(--stage-line);
+  border-radius: var(--r-lg);
+  background: var(--stage);
+  color: var(--white);
+  box-shadow: var(--shadow-modal);
 }
 
 .stage::before {
   content: "";
   position: absolute;
-  inset: -clamp(12px, 2vh, 24px);
+  inset: 0;
+  border-radius: inherit;
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--stage-grid) 72%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--stage-grid) 72%, transparent) 1px, transparent 1px);
@@ -566,7 +571,7 @@
   gap: clamp(8px, 1.6vw, 14px);
   /* Ограничиваем и шириной, и высотой вьюпорта, чтобы статус и кнопка
      «Проверить» оставались в кадре на невысоких экранах. */
-  width: min(100%, 460px, 54dvh);
+  width: min(100%, 460px, 48dvh);
   margin-inline: auto;
 }
 
@@ -724,11 +729,11 @@
 
   .stage {
     gap: var(--space-2);
-    min-height: calc(100dvh - 24px);
+    min-height: calc(100dvh - 110px);
   }
 
   .stage::before {
-    inset: -12px;
+    inset: 0;
   }
 
   .hud__label {
