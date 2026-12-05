@@ -82,7 +82,8 @@ docs/research.md        анализ конкурентов и план апро
 ## Документы проекта
 
 - Живая версия: <https://leistdev.github.io/GAZ-Project/>
-- Отчёт о ходе работы: [`deliverables/report.docx`](deliverables/report.docx)
+- Отчёт о ходе работы: [`deliverables/report.docx`](deliverables/report.docx), [`deliverables/report.pdf`](deliverables/report.pdf)
+- Сборка отчёта: [`tools/build-report.py`](tools/build-report.py), [`tools/finalize-report.ps1`](tools/finalize-report.ps1)
 - ТЗ: [`docs/tz.md`](docs/tz.md)
 - Концепция: [`docs/concept.md`](docs/concept.md)
 - Исследование: [`docs/research.md`](docs/research.md)
