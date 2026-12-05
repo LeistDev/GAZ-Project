@@ -504,6 +504,34 @@ document.querySelectorAll("[data-nav]").forEach((button) => {
   });
 });
 
+/* Мобильное меню */
+const navToggle = byId("nav-toggle");
+const siteNav = byId("site-nav");
+if (navToggle && siteNav) {
+  const setNavOpen = (open) => {
+    navToggle.setAttribute("aria-expanded", String(open));
+    navToggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+    siteNav.classList.toggle("is-open", open);
+  };
+  navToggle.addEventListener("click", () => {
+    setNavOpen(navToggle.getAttribute("aria-expanded") !== "true");
+  });
+  siteNav.addEventListener("click", (event) => {
+    if (event.target.closest("[data-nav]")) setNavOpen(false);
+  });
+  document.addEventListener("click", (event) => {
+    if (!siteNav.classList.contains("is-open")) return;
+    if (siteNav.contains(event.target) || navToggle.contains(event.target)) return;
+    setNavOpen(false);
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && siteNav.classList.contains("is-open")) {
+      setNavOpen(false);
+      navToggle.focus();
+    }
+  });
+}
+
 document.querySelectorAll("[data-start]").forEach((button) => {
   button.addEventListener("click", () => startExercise(button.dataset.start));
 });

@@ -97,12 +97,11 @@ SaaS», не «игрушечный киндер». Одна яркая вещь
 
 ### Подключение
 
+Шрифты лежат **локально** в `assets/fonts/` (woff2 + `fonts.css`) — интернет
+не нужен, на защите без Wi-Fi вид не сломается.
+
 ```html
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link
-  href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
-  rel="stylesheet">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 ```
 
 ### Шкала
@@ -474,7 +473,7 @@ HUD сверху, подсказка снизу. Внутри — одна из 
 
 - Токены — в `css/tokens.css`, первым подключается в `index.html`.
 - Никаких инлайн-стилей с «магическими» цветами.
-- Шрифты — через Google Fonts (см. раздел 3) или self-host в `assets/fonts/`.
+- Шрифты — локально из `assets/fonts/fonts.css` (см. раздел 3).
 - Проверка: `python -m http.server 5173`.
 
 ---

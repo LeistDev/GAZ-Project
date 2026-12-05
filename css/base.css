@@ -266,6 +266,29 @@ body[data-view="game"] .site-footer {
   gap: 2px;
 }
 
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--border);
+  border-radius: var(--r-xs);
+  background: var(--white);
+  color: var(--ink);
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.nav-toggle:hover {
+  background: var(--paper);
+}
+
+.nav-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
 .nav-link {
   min-height: 44px;
   padding: 0 var(--space-3);
@@ -403,8 +426,41 @@ body[data-view="game"] .site-footer {
 }
 
 @media (max-width: 560px) {
+  .header__inner {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .site-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: none;
+    width: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: var(--space-3) var(--gutter) var(--space-5);
+    background: var(--paper);
+    border-bottom: var(--border);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .site-nav.is-open {
+    display: flex;
+  }
+
   .nav-link {
-    padding-inline: 7px;
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: var(--space-3);
+    text-align: left;
   }
 }
 
