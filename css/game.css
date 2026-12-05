@@ -1,0 +1,568 @@
+/* Игровая сцена: HUD, конвейер, детали, пауза. */
+.screen.screen--game {
+  display: flex;
+  min-height: 100dvh;
+  padding-block: clamp(12px, 2vh, 24px);
+  padding-inline: clamp(12px, 3vw, 32px);
+  background: var(--stage);
+  color: var(--white);
+  overflow-x: hidden;
+}
+
+.screen--game[hidden] {
+  display: none;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 18px);
+  width: 100%;
+  max-width: 1120px;
+  min-height: min(760px, calc(100dvh - clamp(24px, 4vh, 48px)));
+  margin: auto;
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: -clamp(12px, 2vh, 24px);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--stage-grid) 72%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--stage-grid) 72%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.stage > * {
+  position: relative;
+  z-index: 1;
+}
+
+.stage:focus {
+  outline: none;
+}
+
+/* HUD */
+.hud {
+  display: grid;
+  grid-template-columns:
+    minmax(112px, 0.85fr)
+    minmax(280px, 1.9fr)
+    minmax(96px, 0.65fr)
+    minmax(84px, 0.55fr)
+    44px;
+  gap: clamp(8px, 1.4vw, 16px);
+  align-items: center;
+  padding: clamp(10px, 1.6vh, 16px) clamp(12px, 2vw, 20px);
+  border: var(--border-stage);
+  border-radius: var(--r-sm);
+  background: var(--stage-2);
+  box-shadow: var(--inset-hairline);
+}
+
+.hud__cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hud__label {
+  color: var(--steel-300);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.hud__value {
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.hud__value--fuel {
+  color: var(--fuel);
+}
+
+.hud__bar {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--stage-line);
+}
+
+.hud__bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gaz-blue-400);
+  transform: scaleX(1);
+  transform-origin: left center;
+  transition: transform 120ms linear;
+}
+
+.hud__rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--stage-line);
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--stage) 55%, var(--stage-2));
+  transition: border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+
+.hud__rule.is-changing {
+  border-color: var(--fuel);
+  background: color-mix(in srgb, var(--fuel) 12%, var(--stage-2));
+}
+
+.hud__rule-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 46px;
+  min-height: 42px;
+  flex: none;
+  padding-right: 10px;
+  border-right: 1px solid var(--stage-line);
+}
+
+.hud__rule-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hud__rule-text strong {
+  overflow-wrap: anywhere;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.hud__rule-hint {
+  color: var(--steel-300);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+.rule-shape {
+  width: 30px;
+  height: 30px;
+}
+
+.rule-shape--bolt { color: var(--part-blue); }
+.rule-shape--gear { color: var(--part-yellow); }
+.rule-shape--piston { color: var(--part-green); }
+.rule-shape--bearing { color: var(--part-teal); }
+.rule-shape--filter { color: var(--part-red); }
+
+.rule-mini-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  max-width: 58px;
+}
+
+.rule-mini {
+  width: 17px;
+  height: 17px;
+}
+
+.rule-defect {
+  width: 28px;
+  height: 28px;
+  color: var(--danger);
+}
+
+.hud__pause {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--stage-line);
+  border-radius: var(--r-sm);
+  background: var(--stage);
+  color: var(--steel-300);
+  transition: color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+
+.hud__pause:hover {
+  border-color: var(--steel-300);
+  background: var(--stage-2);
+  color: var(--white);
+}
+
+.hud__pause:focus-visible {
+  outline: 2px solid var(--gaz-blue-400);
+  outline-offset: 2px;
+}
+
+.hud__pause svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Строка состояния */
+.stage__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.stage__round {
+  color: var(--steel-300);
+  font-size: var(--text-xs);
+}
+
+.stage__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--steel-300);
+  font-size: var(--text-xs);
+}
+
+.stage__hint kbd {
+  border-color: var(--stage-line);
+  background: var(--stage-2);
+  color: var(--steel-300);
+}
+
+/* Конвейер */
+.belt {
+  position: relative;
+  flex: 1;
+  min-height: clamp(220px, 40vh, 420px);
+  overflow: hidden;
+  border: 1px solid var(--stage-line);
+  border-radius: var(--r-md);
+  background: var(--stage);
+  transition: border-color var(--dur-1) var(--ease-out);
+}
+
+.belt.is-miss {
+  border-color: var(--danger);
+}
+
+.belt.is-hit {
+  border-color: color-mix(in srgb, var(--success) 50%, var(--stage-line));
+}
+
+.belt__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: clamp(120px, 24vh, 190px);
+  transform: translateY(-50%);
+  border-block: 1px solid var(--stage-line);
+  background-color: var(--stage-2);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 42px,
+    color-mix(in srgb, var(--stage-line) 62%, transparent) 42px 44px
+  );
+  animation: belt-move 2.4s linear infinite;
+}
+
+.stage.is-paused .belt__band {
+  animation-play-state: paused;
+}
+
+@keyframes belt-move {
+  to {
+    background-position: 44px 0;
+  }
+}
+
+.belt__parts {
+  position: absolute;
+  inset: 0;
+}
+
+.part {
+  --part-size: clamp(52px, 14vw, 66px);
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--part-size);
+  height: var(--part-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--part-color);
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: transform;
+  transition: filter var(--dur-1) var(--ease-out);
+  animation: part-in 180ms var(--ease-out) both;
+}
+
+@keyframes part-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.part.is-bolt { --part-color: var(--part-blue); }
+.part.is-gear { --part-color: var(--part-yellow); }
+.part.is-piston { --part-color: var(--part-green); }
+.part.is-bearing { --part-color: var(--part-teal); }
+.part.is-filter { --part-color: var(--part-red); }
+
+.part svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.part:hover {
+  filter: brightness(1.18);
+}
+
+.part.is-selected {
+  outline: 2px dashed var(--steel-300);
+  outline-offset: 5px;
+}
+
+.part:focus-visible {
+  outline: 2px solid var(--gaz-blue-400);
+  outline-offset: 4px;
+}
+
+.part__defect {
+  position: absolute;
+  inset: 0;
+  color: var(--danger);
+  pointer-events: none;
+}
+
+.part__defect svg {
+  width: 100%;
+  height: 100%;
+}
+
+.part.is-hit {
+  pointer-events: none;
+}
+
+.part.is-hit svg {
+  animation: part-pop 200ms var(--ease-spring) both;
+}
+
+.part.is-wrong {
+  color: var(--danger);
+  pointer-events: none;
+}
+
+.part.is-wrong svg {
+  animation: part-wrong 300ms var(--ease-out) both;
+}
+
+@keyframes part-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(0.45); opacity: 0; }
+}
+
+@keyframes part-wrong {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.88); }
+  100% { transform: scale(0.8); opacity: 0.25; }
+}
+
+.popup {
+  position: absolute;
+  z-index: 4;
+  color: var(--success);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: popup-rise 720ms var(--ease-out) both;
+}
+
+.popup--bad {
+  color: var(--danger);
+}
+
+.popup--miss {
+  color: var(--warning);
+}
+
+@keyframes popup-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -140%);
+  }
+}
+
+.belt__hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: var(--steel-300);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.belt__hint[hidden] {
+  display: none;
+}
+
+/* Нижняя строка */
+.stage__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: 28px;
+}
+
+.feedback {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--steel-300);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.feedback.is-hit { color: var(--success); }
+.feedback.is-bad { color: var(--danger); }
+.feedback.is-warning { color: var(--warning); }
+
+.stage__case {
+  color: color-mix(in srgb, var(--steel-300) 78%, var(--stage));
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 860px) {
+  .hud {
+    grid-template-columns: minmax(64px, 1fr) minmax(60px, 0.9fr) minmax(56px, 0.8fr) 44px;
+    grid-template-areas:
+      "time score streak pause"
+      "rule rule rule rule";
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .hud__cell--time { grid-area: time; }
+  .hud__cell--score { grid-area: score; }
+  .hud__cell--streak { grid-area: streak; }
+  .hud__rule { grid-area: rule; }
+  .hud__pause { grid-area: pause; }
+
+  .hud__value {
+    font-size: var(--text-xl);
+  }
+
+  .hud__rule-badge {
+    width: 38px;
+  }
+
+  .hud__rule-text strong {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .stage__hint {
+    display: none;
+  }
+
+  .stage__meta {
+    justify-content: flex-start;
+  }
+
+  .belt {
+    min-height: clamp(230px, 42vh, 380px);
+  }
+
+  .belt__band {
+    height: clamp(112px, 22vh, 160px);
+  }
+}
+
+@media (max-width: 480px) {
+  .screen.screen--game {
+    padding-inline: var(--space-3);
+  }
+
+  .stage {
+    gap: var(--space-2);
+    min-height: calc(100dvh - 24px);
+  }
+
+  .stage::before {
+    inset: -12px;
+  }
+
+  .hud__label {
+    font-size: 0.625rem;
+  }
+
+  .hud__rule {
+    padding: 6px 10px;
+  }
+
+  .hud__rule-text strong {
+    font-size: 0.8125rem;
+  }
+
+  .hud__rule-hint {
+    font-size: 0.625rem;
+  }
+
+  .part {
+    --part-size: 52px;
+  }
+
+  .feedback {
+    font-size: var(--text-xs);
+  }
+
+  .stage__case {
+    display: none;
+  }
+}
