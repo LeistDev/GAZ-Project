@@ -7,7 +7,14 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* старые Edge и IE */
   -webkit-text-size-adjust: 100%;
+}
+
+html::-webkit-scrollbar {
+  width: 0;
+  height: 0; /* Chrome, Safari, новый Edge */
 }
 
 body {
