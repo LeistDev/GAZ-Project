@@ -61,6 +61,10 @@ js/game/exercises.js    реестр упражнений
 docs/tz.md              текст ТЗ
 docs/concept.md         концепция и принятые решения
 docs/research.md        анализ конкурентов и план апробации
+deliverables/report.docx        отчёт о ходе работы
+deliverables/presentation.pptx  презентация проекта (16:9, 19 слайдов)
+tools/build-presentation.py     сборка презентации из DESIGN.md
+tools/install-deck-fonts.ps1    установка фирменных шрифтов для презентации
 ```
 
 ## Технические ограничения
@@ -84,6 +88,8 @@ docs/research.md        анализ конкурентов и план апро
 - Живая версия: <https://leistdev.github.io/GAZ-Project/>
 - Отчёт о ходе работы: [`deliverables/report.docx`](deliverables/report.docx)
 - Сборка отчёта: [`tools/build-report.py`](tools/build-report.py), [`tools/finalize-report.ps1`](tools/finalize-report.ps1)
+- Презентация: [`deliverables/presentation.pptx`](deliverables/presentation.pptx), сборка — [`tools/build-presentation.py`](tools/build-presentation.py)
+- Шрифты для презентации: [`assets/fonts/ttf`](assets/fonts/ttf); установка — `powershell -ExecutionPolicy Bypass -File tools\install-deck-fonts.ps1`
 - ТЗ: [`docs/tz.md`](docs/tz.md)
 - Концепция: [`docs/concept.md`](docs/concept.md)
 - Исследование: [`docs/research.md`](docs/research.md)
@@ -94,8 +100,7 @@ docs/research.md        анализ конкурентов и план апро
 
 1. Провести опрос 10–15 человек и апробацию 5–10 участников, заполнить
    `docs/approbation.md`.
-2. Собрать презентацию (≤ 20 слайдов), отчёт `.docx` и сценарий
-   видео.
+2. Собрать сценарий видео (`docs/video-script.md`) и записать ролик.
 3. Проверить тренажёр на целевой аудитории и уточнить тексты рекомендаций.
 
 ## Кейс
