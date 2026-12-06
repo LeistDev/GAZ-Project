@@ -159,9 +159,9 @@ export class Sborka extends Exercise {
 
   _appendChip(type, index) {
     const chip = document.createElement("span");
-    chip.className = "sb-chip";
+    chip.className = "sb__chip";
     const num = document.createElement("span");
-    num.className = "sb-chip__num mono";
+    num.className = "sb__chip__num mono";
     num.textContent = String(index + 1);
     const icon = document.createElement("span");
     icon.className = "part-icon";
