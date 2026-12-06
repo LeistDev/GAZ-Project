@@ -36,7 +36,7 @@
 ## 2. Результаты (Definition of Done)
 
 1. `index.html` — работающий тренажёр (zero-build), открывается локально
-   и по ссылке (GitHub Pages).
+   через статический сервер и по ссылке (GitHub Pages).
 2. `deliverables/presentation.pptx` — ≤ 20 слайдов, 16:9.
 3. `deliverables/report.docx` — отчёт о ходе работы.
 4. `docs/video-script.md` — сценарий и раскадровка ролика.
