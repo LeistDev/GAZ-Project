@@ -1,8 +1,7 @@
 # Finalize the report using Microsoft Word:
 #  1) update the table of contents with real page numbers;
 #  2) make the TOC entries compact so they fit on one page;
-#  3) freeze the TOC into plain text (remove the field);
-#  4) export a PDF.
+#  3) freeze the TOC into plain text (remove the field).
 #
 # Run from the project root:
 #   powershell -ExecutionPolicy Bypass -File tools\finalize-report.ps1
@@ -10,7 +9,6 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
 $docx = Join-Path $root "deliverables\report.docx"
-$pdf  = Join-Path $root "deliverables\report.pdf"
 
 if (-not (Test-Path $docx)) {
     throw "Not found: $docx. Build it first: python tools\build-report.py"
@@ -57,10 +55,8 @@ try {
     }
 
     $doc.Save()
-    $doc.ExportAsFixedFormat($pdf, 17)
 
     Write-Output ("DOCX: " + $docx)
-    Write-Output ("PDF:  " + $pdf)
 } finally {
     $doc.Close(0)
     if ($createdWord) {

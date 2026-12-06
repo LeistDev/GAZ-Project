@@ -82,7 +82,7 @@ docs/research.md        анализ конкурентов и план апро
 ## Документы проекта
 
 - Живая версия: <https://leistdev.github.io/GAZ-Project/>
-- Отчёт о ходе работы: [`deliverables/report.docx`](deliverables/report.docx), [`deliverables/report.pdf`](deliverables/report.pdf)
+- Отчёт о ходе работы: [`deliverables/report.docx`](deliverables/report.docx)
 - Сборка отчёта: [`tools/build-report.py`](tools/build-report.py), [`tools/finalize-report.ps1`](tools/finalize-report.ps1)
 - ТЗ: [`docs/tz.md`](docs/tz.md)
 - Концепция: [`docs/concept.md`](docs/concept.md)
@@ -94,7 +94,7 @@ docs/research.md        анализ конкурентов и план апро
 
 1. Провести опрос 10–15 человек и апробацию 5–10 участников, заполнить
    `docs/approbation.md`.
-2. Собрать презентацию (≤ 20 слайдов), отчёт `.docx`/`.pdf` и сценарий
+2. Собрать презентацию (≤ 20 слайдов), отчёт `.docx` и сценарий
    видео.
 3. Проверить тренажёр на целевой аудитории и уточнить тексты рекомендаций.
 

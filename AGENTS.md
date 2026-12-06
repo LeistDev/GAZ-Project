@@ -38,7 +38,7 @@
 1. `index.html` — работающий тренажёр (zero-build), открывается локально
    и по ссылке (GitHub Pages).
 2. `deliverables/presentation.pptx` — ≤ 20 слайдов, 16:9.
-3. `deliverables/report.docx` + `deliverables/report.pdf` — отчёт о ходе работы.
+3. `deliverables/report.docx` — отчёт о ходе работы.
 4. `docs/video-script.md` — сценарий и раскадровка ролика.
 5. `docs/research.md`, `docs/concept.md`, `docs/approbation.md` —
    исследование, концепция, обратная связь.
@@ -311,7 +311,7 @@
 ├─ js/         main.js, game/, ui/, storage.js, a11y.js
 ├─ assets/     fonts/, img/, icons/
 ├─ docs/       tz.md, research.md, concept.md, approbation.md, video-script.md
-├─ deliverables/ presentation.pptx, report.docx, report.pdf
+├─ deliverables/ presentation.pptx, report.docx
 └─ README.md
 ```
 
