@@ -7,6 +7,11 @@ export function svgUse(href, className) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
+  const symbol = typeof href === "string" && href.startsWith("#")
+    ? document.getElementById(href.slice(1))
+    : null;
+  const viewBox = symbol && symbol.getAttribute("viewBox");
+  svg.setAttribute("viewBox", viewBox || "0 0 64 64");
   if (className) svg.setAttribute("class", className);
   const use = document.createElementNS(SVG_NS, "use");
   use.setAttribute("href", href);
