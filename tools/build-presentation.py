@@ -15,6 +15,9 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsdecls, qn
+from collections import defaultdict
 from PIL import Image, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +55,9 @@ prs = Presentation()
 prs.slide_width = Inches(W)
 prs.slide_height = Inches(H)
 _slide_no = [0]
+_cur = [0]
+_pic_rects = defaultdict(list)
+_txt_rects = defaultdict(list)
 _warnings = []
 
 
@@ -111,9 +117,23 @@ def rect(slide, x, y, w, h, fill=None, line=None, lw=1.0, shape=MSO_SHAPE.RECTAN
     return shp
 
 
+def cell_borders(cell, color=LINE, width_pt=1.0):
+    """Visible cell grid: python-pptx omits borders on a plain table."""
+    tcPr = cell._tc.get_or_add_tcPr()
+    for tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB", "a:lnTlToBr", "a:lnBlToTr"):
+        for el in tcPr.findall(qn(tag)):
+            tcPr.remove(el)
+    for i, tag in enumerate(("a:lnL", "a:lnR", "a:lnT", "a:lnB")):
+        tcPr.insert(i, parse_xml(
+            '<%s %s w="%d" cap="flat" cmpd="sng" algn="ctr">'
+            '<a:solidFill><a:srgbClr val="%s"/></a:solidFill>'
+            '<a:prstDash val="solid"/></%s>'
+            % (tag, nsdecls("a"), int(width_pt * 12700), color, tag)))
+
+
 def text(slide, s, x, y, w, h, family=BODYS, pt=16, color=INK, bold=False,
          align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, spacing=1.12, after=0,
-         wrap=True, check_fit=True, tag=""):
+         wrap=True, check_fit=True, tag="", record=True):
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = wrap
@@ -133,6 +153,8 @@ def text(slide, s, x, y, w, h, family=BODYS, pt=16, color=INK, bold=False,
         run.font.color.rgb = rgb(color)
     if check_fit:
         check(s, family, bold, pt, w, h, tag or s[:24])
+    if record:
+        _txt_rects[_cur[0]].append((x, y, w, h, tag or s[:18]))
     return tb
 
 
@@ -159,9 +181,9 @@ def footer(slide, dark):
     _slide_no[0] += 1
     c = STEEL300 if dark else STEEL500
     text(slide, "Топливо для инноваций", ML, H - 0.58, 6.0, 0.3, family=BODYS, pt=9,
-         color=c, check_fit=False)
+         color=c, check_fit=False, tag="footer", record=False)
     text(slide, f"{_slide_no[0]:02d} / {TOTAL}", W - MR - 1.6, H - 0.58, 1.6, 0.3,
-         family=MONO, pt=9, color=c, align=PP_ALIGN.RIGHT, check_fit=False)
+         family=MONO, pt=9, color=c, align=PP_ALIGN.RIGHT, check_fit=False, tag="footer", record=False)
 
 
 def kicker(slide, s, dark=False, y=0.62):
@@ -176,6 +198,7 @@ def title(slide, s, color=INK, y=0.96, size=33, w=CW, h=1.5):
 
 def light_base(k):
     s = prs.slides.add_slide(prs.slide_layouts[6])
+    _cur[0] += 1
     bg(s, PAPER)
     corner_marks(s, LINE)
     footer(s, False)
@@ -186,6 +209,7 @@ def light_base(k):
 
 def dark_base():
     s = prs.slides.add_slide(prs.slide_layouts[6])
+    _cur[0] += 1
     bg(s, STAGE)
     grid(s, STAGE_GRID, step=0.74)
     corner_marks(s, STAGE_LINE)
@@ -196,7 +220,7 @@ def dark_base():
 def stat(slide, big, label, x, y, w=2.4, dark=False):
     text(slide, big, x, y, w, 0.9, family=DISPLAY, pt=40, color=(WHITE if dark else INK),
          bold=True, spacing=1.0, tag="stat-big")
-    text(slide, label, x, y + 0.9, w, 0.6, family=BODYS, pt=13,
+    text(slide, label, x, y + 1.0, w, 0.6, family=BODYS, pt=13,
          color=(STEEL300 if dark else STEEL500), spacing=1.15, tag="stat-label")
 
 
@@ -228,6 +252,7 @@ def pic_fit(slide, name, x, y, w, h):
     if not os.path.exists(path):
         return
     rect(slide, x - 0.16, y - 0.16, w + 0.32, h + 0.32, fill=WHITE, line=LINE)
+    _pic_rects[_cur[0]].append((x - 0.16, y - 0.16, w + 0.32, h + 0.32, name))
     with Image.open(path) as im:
         iw, ih = im.size
     sc = min(w / iw, h / ih)
@@ -260,7 +285,7 @@ for kind, col, nm in [("bolt", PART_BLUE, "Болт"), ("gear", PART_YELLOW, "Ш
     text(s, nm, px, 6.48, 0.86, 0.3, pt=10, color=STEEL300, align=PP_ALIGN.CENTER, check_fit=False)
     px += 1.02
 text(s, "57", 8.2, 1.0, 5.0, 4.4, family=DISPLAY, pt=250, color=STAGE_GRID, bold=True,
-     align=PP_ALIGN.RIGHT, spacing=0.9, wrap=False, check_fit=False)
+     align=PP_ALIGN.RIGHT, spacing=0.9, wrap=False, check_fit=False, record=False)
 notes(s, "Приветствие: кейс №57, тренажёр памяти «Топливо для инноваций». Коротко: что это и зачем.")
 
 # 2. Проблема
@@ -293,8 +318,6 @@ title(s, "Одна функция: память")
 text(s, "ТЗ просит выбрать одну когнитивную функцию. Память подходит лучше всего: у неё есть "
        "признанные методики с чистой метрикой, а рост объёма человек видит сам.",
      ML, 2.45, 6.7, 1.6, pt=16, color=INK2, tag="s4-body")
-text(s, "Внимание шире и хуже сводится к одному числу, поэтому его мы не заявляем.",
-     ML, 4.2, 6.7, 1.0, pt=15, color=STEEL500, tag="s4-note")
 text(s, "Три грани одной функции", 7.7, 1.62, 4.6, 0.4, family=BODYS, pt=12, color=STEEL500, check_fit=False)
 
 
@@ -352,7 +375,13 @@ for r, row in enumerate(rows):
         cell.margin_bottom = Inches(0.05)
         cell.vertical_anchor = MSO_ANCHOR.MIDDLE
         cell.fill.solid()
-        cell.fill.fore_color.rgb = rgb(BLUE if r == 0 else WHITE)
+        if r == 0:
+            cell.fill.fore_color.rgb = rgb(BLUE)
+        elif r % 2 == 0:
+            cell.fill.fore_color.rgb = rgb(PAPER)
+        else:
+            cell.fill.fore_color.rgb = rgb(WHITE)
+        cell_borders(cell, color=STEEL300, width_pt=0.75)
         tf = cell.text_frame
         tf.word_wrap = True
         p = tf.paragraphs[0]
@@ -415,7 +444,7 @@ text(s, "1-back, 2-back, 3-back, когда точность держится о
 text(s, "Клавиши ← → или F / J. Тридцать проб за сессию.", ML, 5.2, 5.6, 0.5,
      family=MONO, pt=12, color=STEEL500, check_fit=False)
 pic_fit(s, "03-partiya.jpeg", 6.75, 2.2, 5.5, 3.5)
-text(s, "Рисунок 1. Партия: n-back на ленте конвейера", 6.75, 5.9, 5.5, 0.3, pt=10,
+text(s, "Рисунок 1. Партия: n-back на ленте конвейера", 6.75, 6.0, 5.5, 0.3, pt=10,
      color=STEEL500, check_fit=False)
 notes(s, "Рабочая память: n-back. Сравнить текущую деталь с той, что была N шагов назад.")
 
@@ -430,7 +459,7 @@ text(s, "Старт с трёх деталей, максимум восемь. �
 text(s, "Клавиши 1-5, Backspace убирает последнюю.", ML, 5.2, 5.6, 0.5,
      family=MONO, pt=12, color=STEEL500, check_fit=False)
 pic_fit(s, "04-sborka.jpeg", 6.75, 2.2, 5.5, 3.5)
-text(s, "Рисунок 2. Сборка: запоминание порядка деталей", 6.75, 5.9, 5.5, 0.3, pt=10,
+text(s, "Рисунок 2. Сборка: запоминание порядка деталей", 6.75, 6.0, 5.5, 0.3, pt=10,
      color=STEEL500, check_fit=False)
 notes(s, "Кратковременная память на порядок: span-тест с деталями.")
 
@@ -445,7 +474,7 @@ text(s, "От 3×3 к 4×4, от трёх деталей к восьми. Мет
 text(s, "Tab и Space или стрелки. Enter проверяет.", ML, 5.35, 5.6, 0.5,
      family=MONO, pt=12, color=STEEL500, check_fit=False)
 pic_fit(s, "05-raskladka.jpeg", 6.75, 2.2, 5.5, 3.5)
-text(s, "Рисунок 3. Раскладка: сетка позиций и кнопка проверки", 6.75, 5.9, 5.5, 0.3, pt=10,
+text(s, "Рисунок 3. Раскладка: сетка позиций и кнопка проверки", 6.75, 6.0, 5.5, 0.3, pt=10,
      color=STEEL500, check_fit=False)
 notes(s, "Зрительно-пространственная память: объект-место.")
 
@@ -457,8 +486,8 @@ text(s, "Три упражнения подряд за одну сессию. С
      ML, 2.5, 7.0, 1.4, pt=16, color=INK2, tag="s12-body")
 text(s, "Это одна функция, а не батарея разных: все три упражнения тренируют память.",
      ML, 4.15, 7.0, 0.8, pt=15, color=STEEL500, tag="s12-note")
-pic_fit(s, "02-exercises.jpeg", 8.5, 1.55, 2.2, 4.9)
-text(s, "Рисунок 4. Выбор упражнения и тренировка дня", 8.0, 6.6, 3.2, 0.3, pt=10,
+pic_fit(s, "02-exercises.jpeg", 8.5, 1.5, 2.05, 4.3)
+text(s, "Рисунок 4. Выбор упражнения и тренировка дня", 8.0, 6.1, 3.2, 0.3, pt=10,
      color=STEEL500, align=PP_ALIGN.CENTER, check_fit=False)
 notes(s, "Тренировка дня и адаптивная сложность.")
 
@@ -470,8 +499,8 @@ text(s, "У каждого упражнения свой рекорд: уров�
      ML, 2.4, 6.4, 1.4, pt=16, color=INK2, tag="s13-body")
 text(s, "Объём памяти важнее скорости. Время ответа показываем, но не делаем из него цель.",
      ML, 4.05, 6.2, 1.0, pt=15, color=STEEL500, tag="s13-note")
-pic_fit(s, "07-progress.jpeg", 8.35, 1.5, 2.35, 5.0)
-text(s, "Рисунок 5. Прогресс: рекорды, индекс памяти, история", 7.8, 6.6, 3.4, 0.3, pt=10,
+pic_fit(s, "07-progress.jpeg", 8.35, 1.45, 2.3, 4.4)
+text(s, "Рисунок 5. Прогресс: рекорды, индекс памяти, история", 7.8, 6.12, 3.4, 0.3, pt=10,
      color=STEEL500, align=PP_ALIGN.CENTER, check_fit=False)
 notes(s, "Метрики: объём памяти и индекс. Цель — рост числа, а не магический рейтинг.")
 
@@ -504,7 +533,7 @@ text(s, "Отдельно идёт опрос: что мешает работа�
 rect(s, 8.15, 1.9, 4.35, 3.6, fill=WHITE, line=LINE)
 text(s, "Ориентиры", 8.5, 2.2, 3.7, 0.4, pt=12, color=BLUE, check_fit=False)
 text(s, "5-10 участников", 8.5, 2.62, 3.7, 0.4, pt=15, color=INK, bold=True, check_fit=False)
-text(s, "от 70% понимают правило без подсказки", 8.5, 3.15, 3.7, 0.6, pt=14, color=INK2, tag="s15-t1")
+text(s, "от 70% понимают правило", 8.5, 3.2, 3.7, 0.4, pt=14, color=INK2, check_fit=False)
 text(s, "от 60% хотят вернуться", 8.5, 3.85, 3.7, 0.4, pt=14, color=INK2, check_fit=False)
 text(s, "Итоговые цифры вносим после обработки ответов.", 8.5, 4.55, 3.7, 0.7, pt=12, color=STEEL500, tag="s15-t2")
 notes(s, "Методика апробации и опроса. Цифры не выдумываем: вносим после сессии.")
@@ -552,12 +581,39 @@ text(s, "Спасибо", ML, 2.0, 11.0, 1.6, family=DISPLAY, pt=64, color=WHITE
 text(s, "Топливо для инноваций · кейс №57 · ГАЗ", ML, 3.9, 11.0, 0.5, pt=18, color=STEEL300, check_fit=False)
 text(s, "https://leistdev.github.io/GAZ-Project/", ML, 4.7, 11.0, 0.6, family=MONO, pt=20,
      color=FUEL, check_fit=False)
-text(s, "Спасибо за внимание. Готовы ответить на вопросы.", ML, 5.7, 11.0, 0.5, pt=15,
+text(s, "Спасибо. Готовы ответить на вопросы.", ML, 5.7, 11.0, 0.5, pt=15,
      color=STEEL500, check_fit=False)
 notes(s, "Финальный слайд: ссылка на тренажёр и контакт для вопросов.")
 
-prs.save(OUT)
-print("SAVED", OUT)
+def _inter(a, b):
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    return ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+
+
+for _pid in sorted(_pic_rects):
+    for _pr in _pic_rects[_pid]:
+        for _tr in _txt_rects.get(_pid, []):
+            if _tr[4] in ("title", "kicker", "footer"):
+                continue
+            if _inter(_pr[:4], _tr[:4]):
+                _warnings.append(f"OVERLAP slide {_pid}: text {_tr[4]!r} over image {_pr[4]}")
+for _pid, _items in _txt_rects.items():
+    for (_x, _y, _w, _h, _tag) in _items:
+        if _tag == "footer":
+            continue
+        if _x < 0.3 or _y < 0.28 or _x + _w > W - 0.3 or _y + _h > H - 0.28:
+            _warnings.append(f"OUT-OF-BOUNDS slide {_pid}: {_tag!r} ({_x:.2f},{_y:.2f})")
+
+_tmp = OUT + ".building"
+prs.save(_tmp)
+try:
+    os.replace(_tmp, OUT)
+    print("SAVED", OUT)
+except (PermissionError, OSError) as exc:
+    print("НЕ УДАЛОСЬ ЗАПИСАТЬ", OUT, "— файл занят:", exc)
+    print("Новая версия сохранена как:", _tmp)
+    print("Закройте presentation.pptx и запустите сборку снова.")
 print("SLIDES", len(prs.slides._sldIdLst))
 if _warnings:
     print("--- WARNINGS", len(_warnings), "---")
