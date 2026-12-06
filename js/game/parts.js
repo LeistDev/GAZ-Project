@@ -39,7 +39,3 @@ export const PARTS = {
 export function randomType(random = Math.random) {
   return PART_ORDER[Math.floor(random() * PART_ORDER.length)];
 }
-
-export function describePart(type) {
-  return PARTS[type] ? PARTS[type].name : "Деталь";
-}

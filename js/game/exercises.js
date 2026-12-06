@@ -8,7 +8,6 @@ export const EXERCISES = {
     id: "partiya",
     title: "Партия",
     memory: "Рабочая память",
-    tagline: "N-back",
     engine: Partiya,
     description:
       "Детали идут через контрольную точку. Решите, совпадает ли текущая с той, что была N шагов назад.",
@@ -18,7 +17,6 @@ export const EXERCISES = {
     id: "sborka",
     title: "Сборка",
     memory: "Кратковременная память",
-    tagline: "Порядок",
     engine: Sborka,
     description:
       "Детали вспыхивают по одной. Повторите порядок — длина растёт с каждым успехом.",
@@ -28,7 +26,6 @@ export const EXERCISES = {
     id: "raskladka",
     title: "Раскладка",
     memory: "Зрительно-пространственная память",
-    tagline: "Позиции",
     engine: Raskladka,
     description:
       "На сетке на миг появляются детали. Отметьте, где они были, и нажмите «Проверить».",

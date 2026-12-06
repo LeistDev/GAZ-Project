@@ -23,8 +23,3 @@ export function focusHeading(screen) {
   heading.setAttribute("tabindex", "-1");
   heading.focus({ preventScroll: true });
 }
-
-export function readableError(error) {
-  if (!error) return "Что-то пошло не так. Обновите страницу.";
-  return "Не удалось сохранить данные. Проверьте, что браузер разрешает localStorage.";
-}
