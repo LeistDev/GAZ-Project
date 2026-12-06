@@ -691,10 +691,10 @@
 
 @media (max-width: 860px) {
   .hud {
-    grid-template-columns: minmax(72px, 1fr) minmax(64px, 1fr) minmax(64px, 1fr) 44px;
+    grid-template-columns: minmax(58px, 1fr) minmax(78px, 1.05fr) minmax(50px, 1fr) 44px;
     grid-template-areas:
       "time level metric pause";
-    gap: var(--space-2) var(--space-3);
+    gap: 4px 8px;
     padding: var(--space-3);
   }
 
@@ -704,7 +704,8 @@
   .hud__pause { grid-area: pause; }
 
   .hud__value {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
+    white-space: nowrap;
   }
 }
 
