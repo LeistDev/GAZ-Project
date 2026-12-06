@@ -462,10 +462,30 @@ body[data-view="game"] .site-footer {
 }
 
 @media (max-width: 420px) {
+  .brand {
+    gap: var(--space-2);
+  }
+
   .brand__mark,
   .brand__mark svg {
     width: 32px;
     height: 32px;
+  }
+
+  .brand__text strong {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .brand__mark,
+  .brand__mark svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand__text strong {
+    font-size: 0.75rem;
   }
 }
 
