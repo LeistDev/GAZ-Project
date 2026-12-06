@@ -1,4 +1,4 @@
-# Finalize the report using Microsoft Word:
+﻿# Finalize the report using Microsoft Word:
 #  1) update the table of contents with real page numbers;
 #  2) make the TOC entries compact so they fit on one page;
 #  3) freeze the TOC into plain text (remove the field).
@@ -14,22 +14,16 @@ if (-not (Test-Path $docx)) {
     throw "Not found: $docx. Build it first: python tools\build-report.py"
 }
 
-# Close the file if it is already open in Word.
+# Проверка, что отчёт не открыт: Word держит файл заблокированным.
 try {
-    $open = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
-    foreach ($d in @($open.Documents)) {
-        if ($d.FullName -eq $docx) { $d.Close(0) }
-    }
-} catch {}
-
-# Reuse a running Word if there is one, otherwise start our own.
-$createdWord = $false
-try {
-    $word = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
+    $fs = [IO.File]::Open($docx, 'Open', 'ReadWrite', 'None')
+    $fs.Close()
 } catch {
-    $word = New-Object -ComObject Word.Application
-    $createdWord = $true
+    throw "Файл открыт в Word: $docx. Сохраните и закройте его, затем запустите скрипт снова."
 }
+
+# Всегда запускаем отдельный экземпляр Word, чтобы не трогать открытые окна пользователя.
+$word = New-Object -ComObject Word.Application
 $word.Visible = $false
 $word.DisplayAlerts = 0
 
@@ -59,8 +53,6 @@ try {
     Write-Output ("DOCX: " + $docx)
 } finally {
     $doc.Close(0)
-    if ($createdWord) {
-        $word.Quit()
-        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) | Out-Null
-    }
+    $word.Quit()
+    [System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) | Out-Null
 }

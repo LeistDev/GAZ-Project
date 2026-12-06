@@ -1,4 +1,4 @@
-# Устанавливает фирменные шрифты презентации (Unbounded, Golos Text,
+﻿# Устанавливает фирменные шрифты презентации (Unbounded, Golos Text,
 # JetBrains Mono) в профиль текущего пользователя, чтобы PowerPoint
 # показывал слайды как задумано. Запуск:
 #   powershell -ExecutionPolicy Bypass -File tools\install-deck-fonts.ps1
@@ -20,10 +20,14 @@ $map = [ordered]@{
     "JetBrains Mono (TrueType)" = "JetBrainsMono-Regular.ttf"
     "JetBrains Mono Bold (TrueType)" = "JetBrainsMono-Bold.ttf"
 }
+Add-Type -Namespace Win32 -Name Font -MemberDefinition '[DllImport("gdi32.dll")] public static extern int AddFontResource(string f);'
+
 foreach ($name in $map.Keys) {
     $file = $map[$name]
-    Copy-Item (Join-Path $src $file) (Join-Path $dst $file) -Force
-    New-ItemProperty -Path $reg -Name $name -Value $file -PropertyType String -Force | Out-Null
+    $target = Join-Path $dst $file
+    Copy-Item (Join-Path $src $file) $target -Force
+    New-ItemProperty -Path $reg -Name $name -Value $target -PropertyType String -Force | Out-Null
+    [Win32.Font]::AddFontResource($target) | Out-Null
 }
 Write-Output "Шрифты установлены для текущего пользователя: $dst"
 Write-Output "Перезапустите PowerPoint, если он уже открыт."

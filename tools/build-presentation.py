@@ -10,6 +10,7 @@ JetBrains Mono) должны быть установлены в системе, 
 в свой блок (оценка по реальным метрикам TTF через Pillow).
 """
 import os
+import sys
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -23,11 +24,13 @@ from PIL import Image, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "deliverables", "presentation.pptx")
 IMG = os.path.join(ROOT, "assets", "report")
-FONT_DIR = os.path.join(ROOT, "assets", "fonts", "ttf")
-if not os.path.isdir(FONT_DIR):
-    FONT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Temp", "opencode", "gaz-deck", "fonts")
-if not os.path.isdir(FONT_DIR):
-    raise SystemExit("Не найдены TTF-шрифты. Установите их: powershell -File tools\\install-deck-fonts.ps1")
+FONT_CANDIDATES = [
+    os.environ.get("GAZ_FONT_DIR"),
+    os.path.join(ROOT, "assets", "fonts", "ttf"),
+]
+FONT_DIR = next((p for p in FONT_CANDIDATES if p and os.path.isdir(p)), None)
+if not FONT_DIR:
+    raise SystemExit("Не найдены TTF-шрифты в assets/fonts/ttf. Укажите папку в GAZ_FONT_DIR.")
 
 # ---------------------------------------------------------------- tokens
 INK, INK2 = "0E1319", "2A333D"
@@ -49,7 +52,7 @@ FONT_FILES = {
 W, H = 13.333, 7.5
 ML, MR = 0.85, 0.85
 CW = W - ML - MR
-TOTAL = 19
+MISSING = []
 
 prs = Presentation()
 prs.slide_width = Inches(W)
@@ -182,7 +185,7 @@ def footer(slide, dark):
     c = STEEL300 if dark else STEEL500
     text(slide, "Топливо для инноваций", ML, H - 0.58, 6.0, 0.3, family=BODYS, pt=9,
          color=c, check_fit=False, tag="footer", record=False)
-    text(slide, f"{_slide_no[0]:02d} / {TOTAL}", W - MR - 1.6, H - 0.58, 1.6, 0.3,
+    text(slide, f"{_slide_no[0]:02d} / {{TOTAL}}", W - MR - 1.6, H - 0.58, 1.6, 0.3,
          family=MONO, pt=9, color=c, align=PP_ALIGN.RIGHT, check_fit=False, tag="footer", record=False)
 
 
@@ -250,6 +253,10 @@ def glyph(slide, kind, cx, cy, size, color, dark=True):
 def pic_fit(slide, name, x, y, w, h):
     path = os.path.join(IMG, name)
     if not os.path.exists(path):
+        MISSING.append(name)
+        rect(slide, x - 0.16, y - 0.16, w + 0.32, h + 0.32, fill=WHITE, line=LINE)
+        text(slide, f"Нет файла: {name}", x, y + h / 2 - 0.2, w, 0.4,
+             align=PP_ALIGN.CENTER, color=DANGER, check_fit=False)
         return
     rect(slide, x - 0.16, y - 0.16, w + 0.32, h + 0.32, fill=WHITE, line=LINE)
     _pic_rects[_cur[0]].append((x - 0.16, y - 0.16, w + 0.32, h + 0.32, name))
@@ -603,6 +610,20 @@ for _pid, _items in _txt_rects.items():
             continue
         if _x < 0.3 or _y < 0.28 or _x + _w > W - 0.3 or _y + _h > H - 0.28:
             _warnings.append(f"OUT-OF-BOUNDS slide {_pid}: {_tag!r} ({_x:.2f},{_y:.2f})")
+
+total_slides = len(prs.slides)
+for slide in prs.slides:
+    for shape in slide.shapes:
+        if shape.has_text_frame and "{TOTAL}" in shape.text_frame.text:
+            for paragraph in shape.text_frame.paragraphs:
+                for run in paragraph.runs:
+                    if "{TOTAL}" in run.text:
+                        run.text = run.text.replace("{TOTAL}", str(total_slides))
+
+if MISSING and "--allow-missing" not in sys.argv:
+    print("ОШИБКА: не найдены изображения:", ", ".join(MISSING), file=sys.stderr)
+    print("Запустите с --allow-missing, если нужно собрать без них.", file=sys.stderr)
+    sys.exit(2)
 
 _tmp = OUT + ".building"
 prs.save(_tmp)
