@@ -4,19 +4,20 @@
    растут при успехе. Проверка — по кнопке «Проверить», чтобы случайный
    мимо-тап не засчитывался как ошибка памяти. */
 import { Exercise } from "./base.js";
+import { VOLUME_MAX } from "./config.js";
 import { paintPart } from "./dom.js";
 import { PARTS, randomType } from "./parts.js";
 
 const LEVELS = [
   { cols: 3, count: 3 },
   { cols: 3, count: 4 },
-  { cols: 3, count: 5 },
-  { cols: 4, count: 4 },
   { cols: 4, count: 5 },
   { cols: 4, count: 6 },
   { cols: 4, count: 7 },
   { cols: 4, count: 8 },
 ];
+
+console.assert(LEVELS[LEVELS.length - 1].count === VOLUME_MAX.raskladka, "LEVELS должен доходить до VOLUME_MAX.raskladka");
 
 const DEFAULT_ROUNDS = 6;
 const CHECK_MS = 1700;
@@ -32,12 +33,15 @@ export class Raskladka extends Exercise {
 
   _setup() {
     this.rounds = this.options.rounds || DEFAULT_ROUNDS;
-    this.levelIndex = 0;
+    this.slowFactor = this.options.slowMode ? 1.5 : 1;
+    const startCount = this.options.startLevel || LEVELS[0].count;
+    const found = LEVELS.findIndex((level) => level.count >= startCount);
+    this.levelIndex = found === -1 ? LEVELS.length - 1 : found;
     this.round = 0;
     this.bestCorrect = 0;
     this.correctTotal = 0;
     this.targetTotal = 0;
-    this.targets = new Set();
+    this.targets = new Map();
     this.marks = new Set();
     this.state = "idle";
     this.phaseMs = 0;
@@ -63,7 +67,7 @@ export class Raskladka extends Exercise {
     this.cols = cols;
     this.count = count;
     this.marks = new Set();
-    this.targets = new Set();
+    this.targets = new Map();
 
     const total = cols * cols;
     const pool = [...Array(total).keys()];
@@ -71,12 +75,13 @@ export class Raskladka extends Exercise {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    pool.slice(0, count).forEach((index) => this.targets.add(index));
+    pool.slice(0, count).forEach((index) => this.targets.set(index, randomType()));
 
+    this._focusInto(this.el.stage);
     this._buildGrid();
     this.el.rkCheck.disabled = true;
 
-    const showMs = Math.min(3600, 1400 + count * 260);
+    const showMs = Math.min(3600, 1400 + count * 260) * this.slowFactor;
     this.state = "show";
     this.phaseMs = showMs;
     this._status("Запомните, где детали.", "");
@@ -106,16 +111,17 @@ export class Raskladka extends Exercise {
       cell.className = "rk-cell";
       cell.dataset.index = String(index);
       cell.style.setProperty("--i", String(index));
-      cell.setAttribute("aria-label", `Ячейка ${index + 1}`);
 
-      if (this.targets.has(index)) {
+      const type = this.targets.get(index);
+      if (type) {
         cell.classList.add("is-target");
-        const type = randomType();
         const icon = document.createElement("span");
         icon.className = "part-icon";
         paintPart(icon, type);
         cell.appendChild(icon);
-        cell.dataset.part = PARTS[type].name;
+        cell.setAttribute("aria-label", `Ячейка ${index + 1}: ${PARTS[type].name}`);
+      } else {
+        cell.setAttribute("aria-label", `Ячейка ${index + 1}: пусто`);
       }
 
       grid.appendChild(cell);
@@ -130,11 +136,12 @@ export class Raskladka extends Exercise {
       cell.classList.remove("is-target");
       cell.classList.add("is-empty");
       cell.querySelector(".part-icon")?.remove();
-      const label = cell.dataset.part ? `, там была деталь ${cell.dataset.part}` : "";
-      cell.setAttribute("aria-label", `Ячейка ${Number(cell.dataset.index) + 1}${label}`);
+      cell.setAttribute("aria-label", `Ячейка ${Number(cell.dataset.index) + 1}`);
+      cell.setAttribute("aria-pressed", "false");
     });
     this._status(`Отметьте ${this.count} ${this._plural(this.count)}: 0 из ${this.count}`, "");
     this._feedback("Отмечайте ячейки, где были детали. Затем — «Проверить».", "");
+    this._focusInto(this.el.rkGrid.querySelector(".rk-cell"));
   }
 
   _onCell(event) {
@@ -146,10 +153,12 @@ export class Raskladka extends Exercise {
     if (this.marks.has(index)) {
       this.marks.delete(index);
       cell.classList.remove("is-marked");
+      cell.setAttribute("aria-pressed", "false");
     } else {
       if (this.marks.size >= this.count) return;
       this.marks.add(index);
       cell.classList.add("is-marked");
+      cell.setAttribute("aria-pressed", "true");
       this._emit("pick");
     }
 
@@ -172,15 +181,20 @@ export class Raskladka extends Exercise {
     let correct = 0;
     this.el.rkGrid.querySelectorAll(".rk-cell").forEach((cell) => {
       const index = Number(cell.dataset.index);
-      const isTarget = this.targets.has(index);
+      const type = this.targets.get(index);
+      const isTarget = Boolean(type);
       const isMarked = this.marks.has(index);
+      const n = index + 1;
       if (isTarget && isMarked) {
         cell.classList.add("is-correct");
+        cell.setAttribute("aria-label", `Ячейка ${n}: верно, ${PARTS[type].name}`);
         correct += 1;
       } else if (isMarked) {
         cell.classList.add("is-wrong");
+        cell.setAttribute("aria-label", `Ячейка ${n}: ошибка, было пусто`);
       } else if (isTarget) {
         cell.classList.add("is-missed");
+        cell.setAttribute("aria-label", `Ячейка ${n}: пропущена, ${PARTS[type].name}`);
       }
       cell.disabled = true;
     });
@@ -190,15 +204,26 @@ export class Raskladka extends Exercise {
     this.bestCorrect = Math.max(this.bestCorrect, correct);
     this._updateHud();
 
+    const isLast = this.round + 1 >= this.rounds;
     const perfect = correct === this.count;
     if (perfect) {
       this._status(`Верно: ${correct} из ${this.count}.`, "hit");
-      this._feedback("Все позиции восстановлены. Дальше сложнее.", "hit");
+      this._feedback(
+        isLast
+          ? "Все позиции восстановлены. Считаем результат."
+          : "Все позиции восстановлены. Дальше сложнее.",
+        "hit"
+      );
       this._emit("correct");
       this.levelIndex = Math.min(this.levelIndex + 1, LEVELS.length - 1);
     } else {
       this._status(`Верно ${correct} из ${this.count}.`, "bad");
-      this._feedback("Часть позиций перепутана. Следующая раскладка той же сложности.", "bad");
+      this._feedback(
+        isLast
+          ? "Часть позиций перепутана. Это был последний раунд."
+          : "Часть позиций перепутана. Следующая раскладка той же сложности.",
+        "bad"
+      );
       this._emit("wrong");
     }
   }
@@ -260,9 +285,6 @@ export class Raskladka extends Exercise {
   }
 
   getStats() {
-    const accuracy = this.targetTotal
-      ? Math.round((this.correctTotal / this.targetTotal) * 100)
-      : 0;
     return {
       time: this.el.time ? this.el.time.textContent : "",
       levelLabel: "Деталей",
@@ -273,6 +295,7 @@ export class Raskladka extends Exercise {
   }
 
   _onKey(event) {
+    if (!this._isGameKey(event)) return;
     if (!this.running || this.paused || this.state !== "input") return;
     if (event.code === "Enter" || event.code === "NumpadEnter") {
       if (this.marks.size === this.count) {

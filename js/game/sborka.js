@@ -3,12 +3,13 @@
    успехе; за сессию несколько попыток, рекорд — самая длинная удержанная
    последовательность. */
 import { Exercise } from "./base.js";
+import { VOLUME_MAX } from "./config.js";
 import { paintPart } from "./dom.js";
 import { PARTS, PART_ORDER, randomType } from "./parts.js";
 
 const DEFAULT_ROUNDS = 5;
 const START_LENGTH = 3;
-const MAX_LENGTH = 8;
+const MAX_LENGTH = VOLUME_MAX.sborka;
 const SHOW_MS = 780;
 const BLANK_MS = 220;
 const CHECK_MS = 1600;
@@ -24,7 +25,8 @@ export class Sborka extends Exercise {
 
   _setup() {
     this.rounds = this.options.rounds || DEFAULT_ROUNDS;
-    this.startLength = this.options.startLength || START_LENGTH;
+    this.slowFactor = this.options.slowMode ? 1.5 : 1;
+    this.startLength = this.options.startLevel || this.options.startLength || START_LENGTH;
     this.length = this.startLength;
     this.round = 0;
     this.bestLength = 0;
@@ -60,7 +62,10 @@ export class Sborka extends Exercise {
       button.type = "button";
       button.dataset.type = type;
       button.className = "sb-key";
-      button.setAttribute("aria-label", `${PARTS[type].name}, клавиша ${index + 1}`);
+      button.setAttribute(
+        "aria-label",
+        `${PARTS[type].name} (${PARTS[type].shapeHint}), клавиша ${index + 1}`
+      );
 
       const icon = document.createElement("span");
       icon.className = "part-icon";
@@ -86,10 +91,11 @@ export class Sborka extends Exercise {
     this.presentIndex = 0;
     this.presentShowing = true;
     this.state = "present";
-    this.phaseMs = SHOW_MS;
+    this.phaseMs = SHOW_MS * this.slowFactor;
     this.el.sbAnswer.replaceChildren();
     this.el.sbUndo.disabled = true;
     this._setPaletteEnabled(false);
+    this._focusInto(this.el.stage);
     this._showSlot(this.sequence[0]);
     this._status(`Смотрите: деталь 1 из ${this.length}`, "");
     this._feedback(`Запоминайте порядок из ${this.length} ${this.length === 1 ? "детали" : "деталей"}.`, "");
@@ -119,12 +125,13 @@ export class Sborka extends Exercise {
     paintPart(icon, type);
     this.el.sbSlot.appendChild(icon);
     this.el.sbSlot.setAttribute("aria-label", `Деталь: ${PARTS[type].name}`);
+    this._announce(`${this.presentIndex + 1}: ${PARTS[type].name}`);
   }
 
   _blankSlot() {
     this.el.sbSlot.classList.add("is-empty");
     this.el.sbSlot.replaceChildren();
-    this.el.sbSlot.removeAttribute("aria-label");
+    this.el.sbSlot.setAttribute("aria-label", "Пусто");
   }
 
   _enterInput() {
@@ -136,6 +143,7 @@ export class Sborka extends Exercise {
     this._setPaletteEnabled(true);
     this._status("Повторите порядок: 0 из " + this.length, "");
     this._feedback("Выбирайте детали в том порядке, как они появлялись.", "");
+    this._focusInto(this.el.sbPalette.querySelector(".sb-key"));
   }
 
   _pick(type) {
@@ -187,14 +195,25 @@ export class Sborka extends Exercise {
     this.totalPicks += this.length;
     this.correctPicks += this.picks.filter((type, index) => type === this.sequence[index]).length;
 
+    const isLast = this.round + 1 >= this.rounds;
     if (allCorrect) {
       this.bestLength = Math.max(this.bestLength, this.length);
       this._status(`Верно! Порядок из ${this.length} удержан.`, "hit");
-      this._feedback("Длина растёт: следующая последовательность длиннее.", "hit");
+      this._feedback(
+        isLast
+          ? "Последняя попытка пройдена. Считаем результат."
+          : "Длина растёт: следующая последовательность длиннее.",
+        "hit"
+      );
       this._emit("correct");
       this.length = Math.min(MAX_LENGTH, this.length + 1);
     } else {
-      this._status("Порядок не совпал. Следующая попытка — той же длины.", "bad");
+      this._status(
+        isLast
+          ? "Порядок не совпал. Это была последняя попытка."
+          : "Порядок не совпал. Следующая попытка — той же длины.",
+        "bad"
+      );
       this._feedback(`Было: ${this.sequence.map((type) => PARTS[type].name).join(" · ")}`, "bad");
       this._emit("wrong");
     }
@@ -242,7 +261,7 @@ export class Sborka extends Exercise {
       if (this.presentShowing) {
         this._blankSlot();
         this.presentShowing = false;
-        this.phaseMs = BLANK_MS;
+        this.phaseMs = BLANK_MS * this.slowFactor;
         return;
       }
       this.presentIndex += 1;
@@ -253,7 +272,7 @@ export class Sborka extends Exercise {
       this.presentShowing = true;
       this._showSlot(this.sequence[this.presentIndex]);
       this._status(`Смотрите: деталь ${this.presentIndex + 1} из ${this.length}`, "");
-      this.phaseMs = SHOW_MS;
+      this.phaseMs = SHOW_MS * this.slowFactor;
       return;
     }
 
@@ -296,6 +315,7 @@ export class Sborka extends Exercise {
   }
 
   _onKey(event) {
+    if (!this._isGameKey(event)) return;
     if (!this.running || this.paused || this.state !== "input") return;
     if (event.code === "Backspace") {
       event.preventDefault();

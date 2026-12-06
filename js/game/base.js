@@ -60,7 +60,7 @@ export class Exercise {
 
     if (!this.paused) {
       if (!this._lastTs) this._lastTs = timestamp;
-      const dt = Math.min(timestamp - this._lastTs, 80);
+      const dt = Math.min(timestamp - this._lastTs, 1000);
       this._lastTs = timestamp;
       this.elapsed += dt;
       this._renderTime();
@@ -133,11 +133,27 @@ export class Exercise {
     if (this.el.metric && metric !== undefined) this.el.metric.textContent = metric;
   }
 
-  _feedback(text, tone = "") {
+  _feedback(text, tone = "", { speak = Boolean(tone) } = {}) {
     const element = this.el.feedback;
     if (!element) return;
     element.textContent = text;
     element.className = `feedback${tone ? ` is-${tone}` : ""}`;
+    if (speak) this._announce(text);
+  }
+
+  _focusInto(element) {
+    if (!element) return;
+    const active = document.activeElement;
+    const lost = !active || active === document.body;
+    if (lost || this.el.stage.contains(active)) {
+      element.focus({ preventScroll: true });
+    }
+  }
+
+  _isGameKey(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return false;
+    if (event.target && event.target.closest("input, textarea, select, dialog[open]")) return false;
+    return true;
   }
 
   _message(text) {

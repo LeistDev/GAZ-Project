@@ -3,6 +3,7 @@
    текущая деталь с той, что была N шагов назад. Уровень N растёт при
    точности ≥ 80% и падает при ошибках. */
 import { Exercise } from "./base.js";
+import { VOLUME_MAX } from "./config.js";
 import { paintPart } from "./dom.js";
 import { PARTS, randomType } from "./parts.js";
 
@@ -13,6 +14,8 @@ const WARM_MS = 1100;
 const FEEDBACK_MS = 520;
 const GAP_MS = 260;
 const WINDOW_SIZE = 8;
+const MIN_ANSWERS_PER_LEVEL = WINDOW_SIZE;
+const PASS_ACCURACY = 0.6;
 
 function stepsWord(n) {
   if (n === 1) return "1 шаг";
@@ -30,8 +33,9 @@ export class Partiya extends Exercise {
 
   _setup() {
     this.trials = this.options.trials || DEFAULT_TRIALS;
-    this.n = 1;
-    this.maxN = 1;
+    this.slowFactor = this.options.slowMode ? 1.5 : 1;
+    this.n = Math.min(VOLUME_MAX.partiya, Math.max(1, this.options.startLevel || 1));
+    this.maxN = this.n;
     this.trial = 0;
     this.answered = 0;
     this.correct = 0;
@@ -39,6 +43,11 @@ export class Partiya extends Exercise {
     this.rtCount = 0;
     this.seq = [];
     this.window = [];
+    this.levelStats = {
+      1: { answered: 0, correct: 0 },
+      2: { answered: 0, correct: 0 },
+      3: { answered: 0, correct: 0 },
+    };
     this.state = "idle";
     this.phaseMs = 0;
     this.currentMatch = null;
@@ -60,7 +69,7 @@ export class Partiya extends Exercise {
   }
 
   _windowMs() {
-    return WINDOW_MS[this.n] || WINDOW_MS[1];
+    return (WINDOW_MS[this.n] || WINDOW_MS[1]) * this.slowFactor;
   }
 
   _nextTrial() {
@@ -97,7 +106,7 @@ export class Partiya extends Exercise {
     if (isMatch === null) {
       this._setAnswerEnabled(false);
       this.state = "warmup";
-      this.phaseMs = WARM_MS;
+      this.phaseMs = WARM_MS * this.slowFactor;
       this._message(`Запоминайте. Сравнение начнётся с ${this.n + 1}-й детали.`);
     } else {
       this._setAnswerEnabled(true);
@@ -105,6 +114,23 @@ export class Partiya extends Exercise {
       this.phaseMs = this._windowMs();
       this._message(`Совпадает с деталью, что была ${stepsWord(this.n)} назад?`);
     }
+  }
+
+  _track(correct) {
+    const stat = this.levelStats[this.n];
+    if (!stat) return;
+    stat.answered += 1;
+    if (correct) stat.correct += 1;
+  }
+
+  _creditedN() {
+    for (let n = VOLUME_MAX.partiya; n >= 1; n -= 1) {
+      const stat = this.levelStats[n];
+      if (stat && stat.answered >= MIN_ANSWERS_PER_LEVEL && stat.correct / stat.answered >= PASS_ACCURACY) {
+        return n;
+      }
+    }
+    return 0;
   }
 
   _answer(value) {
@@ -115,18 +141,21 @@ export class Partiya extends Exercise {
     if (correct) {
       this.correct += 1;
       this.el.point.classList.add("is-correct");
-      this._feedback(`Верно · ${Math.round(reaction)} мс`, "hit");
       this._emit("correct");
     } else {
       this.el.point.classList.add("is-wrong");
-      this._feedback("Ошибка. Сверяйтесь с деталью N шагов назад.", "bad");
       this._emit("wrong");
     }
 
     this.rtSum += reaction;
     this.rtCount += 1;
     this.answered += 1;
-    this._adapt(correct);
+    this._track(correct);
+    const levelMsg = this._adapt(correct);
+    const baseMsg = correct
+      ? `Верно · ${Math.round(reaction)} мс`
+      : "Ошибка. Сверяйтесь с деталью N шагов назад.";
+    this._feedback(levelMsg ? `${baseMsg} ${levelMsg}` : baseMsg, correct ? "hit" : "bad");
     this._updateHud();
     this._setAnswerEnabled(false);
 
@@ -136,22 +165,24 @@ export class Partiya extends Exercise {
 
   _adapt(correct) {
     this.window.push(correct ? 1 : 0);
-    if (this.window.length < WINDOW_SIZE) return;
+    if (this.window.length < WINDOW_SIZE) return "";
 
     const accuracy = this.window.reduce((sum, value) => sum + value, 0) / this.window.length;
     this.window = [];
 
-    if (accuracy >= 0.8 && this.n < 3) {
+    if (accuracy >= 0.8 && this.n < VOLUME_MAX.partiya) {
       this.n += 1;
       this.maxN = Math.max(this.maxN, this.n);
       this.el.ticks.replaceChildren();
       this._emit("level", { n: this.n });
-      this._feedback(`Уровень выше: ${this.n}-back. Держите больше деталей.`, "warning");
-    } else if (accuracy < 0.5 && this.n > 1) {
+      return `Уровень выше: ${this.n}-back.`;
+    }
+    if (accuracy < 0.5 && this.n > 1) {
       this.n -= 1;
       this._emit("level", { n: this.n });
-      this._feedback(`Уровень ниже: ${this.n}-back. Верните точность.`, "warning");
+      return `Уровень ниже: ${this.n}-back.`;
     }
+    return "";
   }
 
   _renderPoint(type) {
@@ -162,7 +193,8 @@ export class Partiya extends Exercise {
     paintPart(icon, type);
     this.el.point.appendChild(icon);
     this.el.point.setAttribute("aria-label", `Деталь: ${PARTS[type].name}`);
-    this._renderTicks(type);
+    this._announce(PARTS[type].name);
+    this._renderTicks();
   }
 
   /* Дорожка памяти: отмечает, на сколько шагов назад смотреть, без подсказки. */
@@ -206,9 +238,13 @@ export class Partiya extends Exercise {
       /* Время истекло без ответа — засчитываем как ошибку. */
       this.answered += 1;
       this.el.point.classList.add("is-wrong");
-      this._feedback("Пропуск: нужно было ответить.", "bad");
       this._emit("wrong");
-      this._adapt(false);
+      this._track(false);
+      const levelMsg = this._adapt(false);
+      this._feedback(
+        levelMsg ? `Пропуск: нужно было ответить. ${levelMsg}` : "Пропуск: нужно было ответить.",
+        "bad"
+      );
       this._updateHud();
       this._setAnswerEnabled(false);
       this.state = "feedback";
@@ -230,12 +266,14 @@ export class Partiya extends Exercise {
 
   _result() {
     const accuracy = this.answered ? Math.round((this.correct / this.answered) * 100) : 0;
+    const credited = this._creditedN();
     return {
       exerciseId: "partiya",
       exerciseTitle: "Партия",
-      volume: this.maxN,
-      level: this.maxN,
-      n: this.maxN,
+      volume: credited,
+      level: credited,
+      n: credited,
+      maxReachedN: this.maxN,
       finalN: this.n,
       accuracy,
       correct: this.correct,
@@ -258,6 +296,7 @@ export class Partiya extends Exercise {
   }
 
   _onKey(event) {
+    if (!this._isGameKey(event)) return;
     if (!this.running || this.paused || this.state !== "await") return;
     if (event.code === "ArrowLeft" || event.code === "KeyF") {
       event.preventDefault();
