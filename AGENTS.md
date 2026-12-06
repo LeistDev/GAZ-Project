@@ -109,7 +109,7 @@
 
 ## 4. Скиллы: что, когда и зачем
 
-У тебя 13 скиллов в `.opencode/skills/`. **Не загружай все сразу** — это
+У тебя 13 скиллов в `.agents/skills/`. **Не загружай все сразу** — это
 раздувает контекст и даёт противоречивые советы. Правило: **2–3 скилла
 на задачу**.
 
@@ -422,7 +422,7 @@ python -m http.server 5173
 pip install python-pptx python-docx pillow
 
 # проверка skills
-Get-ChildItem .opencode\skills -Directory | Select-Object Name
+Get-ChildItem .agents\skills -Directory | Select-Object Name
 ```
 
 ---
@@ -530,5 +530,5 @@ git reset --hard <хеш>    # осторожно: удалить всё пос�
 
 - ТЗ: `docs/tz.md`
 - Дизайн: `DESIGN.md`
-- Проектный скилл: `.opencode/skills/gaz-trainer-design/SKILL.md`
+- Проектный скилл: `.agents/skills/gaz-trainer-design/SKILL.md`
 - Исследование: `docs/research.md`
