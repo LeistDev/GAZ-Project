@@ -1,16 +1,19 @@
 /* Хранение прогресса и настроек в localStorage. Без бэкенда.
    Версия 2: рекорды по упражнениям на память и «индекс памяти». */
-const KEY = "gaz-fuel-v1";
+import { prefersReducedMotion } from "./a11y.js";
+import { sessionIndexOf, volumeShare } from "./game/config.js";
+
+export const STORAGE_KEY = "gaz-fuel";
+const LEGACY_KEYS = ["gaz-fuel-v1"];
 const VERSION = 2;
 const MAX_SESSIONS = 50;
 
 export const EXERCISE_IDS = ["partiya", "sborka", "raskladka"];
 
-/* Потолки для нормализации индекса памяти. */
-const VOLUME_MAX = {
-  partiya: 3,
-  sborka: 8,
-  raskladka: 8,
+const TITLES = {
+  partiya: "Партия",
+  sborka: "Сборка",
+  raskladka: "Раскладка",
 };
 
 export function defaultRecords() {
@@ -31,7 +34,8 @@ export function defaultState() {
     records: defaultRecords(),
     settings: {
       sound: false,
-      reduceMotion: false,
+      reduceMotion: prefersReducedMotion(),
+      slowMode: false,
     },
   };
 }
@@ -40,28 +44,82 @@ function num(value, fallback = 0) {
   return Number.isFinite(value) ? value : fallback;
 }
 
+const pct = (value) => Math.max(0, Math.min(100, Math.round(num(value))));
+const vol = (value) => Math.max(0, Math.round(num(value)));
+
 function sanitizeRecords(raw) {
   const base = defaultRecords();
   if (!raw || typeof raw !== "object") return base;
+  const partiyaVol = vol(raw.partiya && raw.partiya.volume);
   return {
     partiya: {
-      volume: num(raw.partiya && raw.partiya.volume),
-      accuracy: num(raw.partiya && raw.partiya.accuracy),
+      volume: partiyaVol,
+      accuracy: partiyaVol > 0 ? pct(raw.partiya && raw.partiya.accuracy) : 0,
     },
     sborka: {
-      volume: num(raw.sborka && raw.sborka.volume),
+      volume: vol(raw.sborka && raw.sborka.volume),
     },
     raskladka: {
-      volume: num(raw.raskladka && raw.raskladka.volume),
+      volume: vol(raw.raskladka && raw.raskladka.volume),
     },
   };
 }
 
-/* Сессия версии 2 опознаётся по exerciseId из известного списка. */
-function isCurrentSession(item) {
-  if (!item || typeof item !== "object") return false;
-  if (item.mode === "daily") return Array.isArray(item.parts);
-  return EXERCISE_IDS.includes(item.exerciseId);
+function sanitizePart(part) {
+  if (!part || typeof part !== "object" || !EXERCISE_IDS.includes(part.exerciseId)) {
+    return null;
+  }
+  return {
+    exerciseId: part.exerciseId,
+    exerciseTitle: TITLES[part.exerciseId],
+    volume: vol(part.volume),
+    accuracy: pct(part.accuracy),
+  };
+}
+
+function sanitizeSession(session) {
+  if (!session || typeof session !== "object") return null;
+  const date =
+    typeof session.date === "string" && !Number.isNaN(Date.parse(session.date))
+      ? session.date
+      : null;
+  if (!date) return null;
+
+  let clean;
+  if (session.mode === "daily") {
+    const parts = Array.isArray(session.parts)
+      ? session.parts.map(sanitizePart).filter(Boolean)
+      : [];
+    if (!parts.length) return null;
+    clean = {
+      id: typeof session.id === "string" ? session.id : `${Date.parse(date)}`,
+      mode: "daily",
+      exerciseId: "daily",
+      exerciseTitle: "Тренировка дня",
+      date,
+      volume: null,
+      accuracy: pct(session.accuracy),
+      durationMs: vol(session.durationMs),
+      parts,
+    };
+  } else {
+    if (!EXERCISE_IDS.includes(session.exerciseId)) return null;
+    clean = {
+      id: typeof session.id === "string" ? session.id : `${Date.parse(date)}`,
+      mode: "single",
+      exerciseId: session.exerciseId,
+      exerciseTitle: TITLES[session.exerciseId],
+      date,
+      volume: vol(session.volume),
+      level: vol(session.level),
+      accuracy: pct(session.accuracy),
+      durationMs: vol(session.durationMs),
+      rounds: vol(session.rounds),
+      avgRt: vol(session.avgRt),
+    };
+  }
+  clean.index = sessionIndexOf(clean);
+  return clean;
 }
 
 function sanitize(raw) {
@@ -72,16 +130,16 @@ function sanitize(raw) {
   const isCurrentVersion = raw.version === VERSION;
 
   const sessions = isCurrentVersion && Array.isArray(raw.sessions)
-    ? raw.sessions.filter(isCurrentSession).slice(0, MAX_SESSIONS)
+    ? raw.sessions.map(sanitizeSession).filter(Boolean).slice(0, MAX_SESSIONS)
     : [];
 
   return {
     version: VERSION,
     sessions,
     totalSessions: isCurrentVersion
-      ? Math.max(sessions.length, num(raw.totalSessions, sessions.length))
+      ? Math.max(sessions.length, vol(raw.totalSessions))
       : 0,
-    streakDays: isCurrentVersion ? num(raw.streakDays) : 0,
+    streakDays: isCurrentVersion ? vol(raw.streakDays) : 0,
     lastSessionDate:
       isCurrentVersion && typeof raw.lastSessionDate === "string"
         ? raw.lastSessionDate
@@ -89,16 +147,39 @@ function sanitize(raw) {
     records: isCurrentVersion ? sanitizeRecords(raw.records) : defaultRecords(),
     settings: {
       sound: Boolean(raw.settings && raw.settings.sound),
-      reduceMotion: Boolean(raw.settings && raw.settings.reduceMotion),
+      reduceMotion:
+        raw.settings && typeof raw.settings.reduceMotion === "boolean"
+          ? raw.settings.reduceMotion
+          : base.settings.reduceMotion,
+      slowMode: Boolean(raw.settings && raw.settings.slowMode),
     },
   };
 }
 
 export function loadState() {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    let raw = window.localStorage.getItem(STORAGE_KEY);
+    let fromLegacy = false;
+    if (!raw) {
+      const legacy = LEGACY_KEYS.find((key) => window.localStorage.getItem(key));
+      if (legacy) {
+        raw = window.localStorage.getItem(legacy);
+        fromLegacy = true;
+      }
+    }
     if (!raw) return defaultState();
-    return sanitize(JSON.parse(raw));
+
+    const parsed = JSON.parse(raw);
+    const state = sanitize(parsed);
+    if (parsed && parsed.version !== VERSION) {
+      state.migratedFrom = parsed.version ?? "unknown";
+    }
+    if (fromLegacy) {
+      if (saveState(state)) {
+        LEGACY_KEYS.forEach((key) => window.localStorage.removeItem(key));
+      }
+    }
+    return state;
   } catch (error) {
     console.warn("Не удалось прочитать сохранение.", error);
     return defaultState();
@@ -107,7 +188,9 @@ export function loadState() {
 
 export function saveState(state) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
+    const clean = { ...state };
+    delete clean.migratedFrom;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
     return true;
   } catch (error) {
     console.warn("Не удалось сохранить прогресс.", error);
@@ -144,20 +227,25 @@ function nextStreakDays(previousKey, previousDays) {
   return 1;
 }
 
-/* Обновляет рекорды по частям сессии. Возвращает список улучшенных упражнений. */
+/* Обновляет рекорды по частям сессии. */
 function applyOne(records, { exerciseId, volume = 0, accuracy = 0 }) {
   const record = records[exerciseId];
   if (!record) return false;
-  let improved = false;
+  if (exerciseId === "partiya") {
+    const better =
+      volume > record.volume ||
+      (volume === record.volume && volume > 0 && accuracy > record.accuracy);
+    if (better) {
+      record.volume = volume;
+      record.accuracy = accuracy;
+    }
+    return better;
+  }
   if (volume > record.volume) {
     record.volume = volume;
-    improved = true;
+    return true;
   }
-  if (exerciseId === "partiya" && accuracy > record.accuracy) {
-    record.accuracy = accuracy;
-    if (volume >= record.volume) improved = improved || accuracy > 0;
-  }
-  return improved;
+  return false;
 }
 
 export function recordSession(state, session) {
@@ -207,7 +295,7 @@ export function memoryIndex(records) {
   const safe = records || defaultRecords();
   const shares = EXERCISE_IDS.map((id) => {
     const volume = (safe[id] && safe[id].volume) || 0;
-    return Math.max(0, Math.min(1, volume / VOLUME_MAX[id]));
+    return volumeShare(id, volume);
   });
   const average = shares.reduce((sum, value) => sum + value, 0) / shares.length;
   return Math.round(average * 100);
@@ -222,12 +310,4 @@ export function formatDate(iso) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-export function plural(number, one, few, many) {
-  const mod10 = number % 10;
-  const mod100 = number % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
 }

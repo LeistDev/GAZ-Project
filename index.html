@@ -313,7 +313,7 @@
         <div class="scene scene--nback" id="scene-partiya" hidden>
           <div class="nb__track">
             <div class="nb__rail" aria-hidden="true"></div>
-            <div class="nb__point" id="nb-point"></div>
+            <div class="nb__point" id="nb-point" role="img" aria-label="Деталь ещё не показана"></div>
             <div class="nb__ticks" id="nb-ticks" aria-hidden="true"></div>
           </div>
           <div class="nb__answers">
@@ -331,9 +331,9 @@
         <!-- Сборка: порядок -->
         <div class="scene scene--sborka" id="scene-sborka" hidden>
           <div class="sb__display">
-            <div class="sb__slot is-empty" id="sb-slot"></div>
+            <div class="sb__slot is-empty" id="sb-slot" role="img" aria-label="Пусто"></div>
           </div>
-          <p class="sb__status" id="sb-status" role="status">Приготовьтесь…</p>
+          <p class="sb__status" id="sb-status">Приготовьтесь…</p>
           <div class="sb__answer" id="sb-answer" aria-label="Ваш ответ"></div>
           <div class="sb__palette" id="sb-palette" role="group" aria-label="Палитра деталей"></div>
           <button class="btn btn--ghost btn--sm sb__undo" type="button" id="sb-undo" disabled>Убрать последнюю</button>
@@ -342,14 +342,14 @@
         <!-- Раскладка: сетка -->
         <div class="scene scene--raskladka" id="scene-raskladka" hidden>
           <div class="rk__grid" id="rk-grid" role="group" aria-label="Сетка слотов"></div>
-          <p class="rk__status" id="rk-status" role="status">Запомните расположение</p>
+          <p class="rk__status" id="rk-status">Запомните расположение</p>
           <div class="rk__actions">
             <button class="btn btn--primary" type="button" id="rk-check" disabled>Проверить</button>
           </div>
         </div>
 
         <div class="stage__foot">
-          <p class="feedback" id="feedback" role="status" aria-live="polite">Тренировка начнётся через мгновение</p>
+          <p class="feedback" id="feedback">Тренировка начнётся через мгновение</p>
           <span class="stage__case mono">кейс 57 · ГАЗ</span>
         </div>
       </div>
@@ -487,6 +487,16 @@
                 <span class="switch__track" aria-hidden="true"></span>
               </label>
             </div>
+            <div class="setting">
+              <div class="setting__text">
+                <span class="setting__name" id="slow-label">Медленный показ деталей</span>
+                <p>Увеличивает время показа деталей в 1,5 раза — удобно при работе со скринридером.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="setting-slow" role="switch" aria-labelledby="slow-label">
+                <span class="switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
             <div class="setting setting--static">
               <div class="setting__text">
                 <span class="setting__name">Клавиатура</span>
@@ -580,14 +590,15 @@
     </div>
   </footer>
 
-  <div class="toasts" id="toasts" aria-hidden="true"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="toasts toasts--alert" id="toasts-alert" role="alert"></div>
   <div class="visually-hidden" id="live-region" aria-live="polite" aria-atomic="true"></div>
 
   <dialog class="dialog dialog--pause" id="pause-dialog" aria-labelledby="pause-title" aria-describedby="pause-text">
     <div class="dialog__panel">
       <p class="kicker">Тренировка на паузе</p>
       <h2 id="pause-title">Передохните</h2>
-      <p class="muted" id="pause-text">Время и показ остановлены. Вернётесь в то же место.</p>
+      <p class="muted" id="pause-text">Время и показ остановлены. Если выйти, результат текущего упражнения не сохранится.</p>
       <dl class="pause__stats">
         <div><dt id="pause-metric-label">Точность</dt><dd class="mono" id="pause-metric">0%</dd></div>
         <div><dt id="pause-level-label">Уровень</dt><dd class="mono" id="pause-level">1</dd></div>
@@ -610,6 +621,11 @@
       </div>
     </form>
   </dialog>
+
+  <div class="boot-error" id="boot-error" role="alert">
+    <p><strong>Тренажёр не запустился.</strong></p>
+    <p>Если вы открыли файл двойным кликом, запустите локальный статический сервер в папке проекта (<code>python -m http.server 5173</code>) и откройте <code>http://localhost:5173</code>. Либо откройте опубликованную версию на GitHub Pages.</p>
+  </div>
 
   <noscript>
     <p style="padding: 24px; font-family: sans-serif;">Для игры нужен JavaScript. Включите его в браузере и обновите страницу.</p>

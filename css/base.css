@@ -522,3 +522,31 @@ html.reduce-motion *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* Заглушка при открытии по file:// (удаляется при старте main.js) */
+.boot-error {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--paper);
+  color: var(--ink);
+  visibility: hidden;
+  pointer-events: none;
+  animation: boot-show 0s 1.5s forwards;
+}
+
+.boot-error p {
+  max-width: 56ch;
+}
+
+@keyframes boot-show {
+  to {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}

@@ -39,7 +39,8 @@ export function showScreen(name, options = {}) {
 }
 
 export function toast(message, tone = "info") {
-  const container = document.getElementById("toasts");
+  const containerId = tone === "danger" ? "toasts-alert" : "toasts";
+  const container = document.getElementById(containerId);
   if (!container || !message) return;
 
   const item = document.createElement("div");

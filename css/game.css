@@ -693,9 +693,13 @@
   letter-spacing: 0.04em;
 }
 
-/* Пауза: замораживает движение ленты */
+/* Пауза: замораживает движение ленты и прячет сцену от подглядывания */
 .stage.is-paused .nb__rail {
   animation-play-state: paused;
+}
+
+.stage.is-paused .scene {
+  visibility: hidden;
 }
 
 @media (max-width: 860px) {

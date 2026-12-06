@@ -1,5 +1,8 @@
 /* Точка входа: связывает экраны, упражнения на память, настройки и хранение. */
+document.getElementById("boot-error")?.remove();
+
 import { announce, setReducedMotion } from "./a11y.js";
+import { VOLUME_MAX, VOLUME_MIN, sessionIndexOf, volumeShare } from "./game/config.js";
 import { EXERCISES, EXERCISE_LIST } from "./game/exercises.js";
 import {
   buildDailySession,
@@ -11,12 +14,12 @@ import {
 } from "./game/scoring.js";
 import { currentScreen, showScreen, toast } from "./ui/screens.js";
 import {
+  STORAGE_KEY,
   clearProgress,
   currentStreakDays,
   formatDate,
   loadState,
   memoryIndex,
-  plural,
   recordSession,
   saveState,
 } from "./storage.js";
@@ -59,6 +62,7 @@ const pauseDialog = byId("pause-dialog");
 const confirmDialog = byId("confirm-dialog");
 const soundInput = byId("setting-sound");
 const motionInput = byId("setting-motion");
+const slowInput = byId("setting-slow");
 
 const DAILY_PLAN = [
   { id: "partiya", options: { trials: 18, capMs: 150000 } },
@@ -69,6 +73,7 @@ const DAILY_PLAN = [
 let state = loadState();
 let exercise = null;
 let dailyRun = null;
+let pendingNav = null;
 let lastRun = { type: "single", id: "partiya" };
 let audioContext = null;
 
@@ -122,22 +127,29 @@ function handleEvent(type) {
 }
 
 /* Запуск упражнения или «Тренировки дня» */
+function startOptions(id, base = {}) {
+  const record = (state.records[id] && state.records[id].volume) || 0;
+  const startLevel = Math.min(VOLUME_MAX[id], Math.max(VOLUME_MIN[id], record - 1));
+  return { ...base, startLevel, slowMode: state.settings.slowMode };
+}
+
 function startExercise(id) {
   initAudio();
   if (pauseDialog.open) pauseDialog.close();
+  pendingNav = null;
 
   if (id === "daily") {
     dailyRun = { index: 0, results: [] };
     lastRun = { type: "daily", id: "daily" };
     const first = DAILY_PLAN[0];
-    launchEngine(first.id, first.options);
+    launchEngine(first.id, startOptions(first.id, first.options));
     return;
   }
 
   if (!EXERCISES[id]) return;
   dailyRun = null;
   lastRun = { type: "single", id };
-  launchEngine(id, {});
+  launchEngine(id, startOptions(id));
 }
 
 function launchEngine(id, options) {
@@ -168,6 +180,13 @@ function launchEngine(id, options) {
   announce(`${spec.title}. ${spec.description}`);
 }
 
+function commitSession(session) {
+  state = loadState();
+  const outcome = recordSession(state, session);
+  const saved = saveState(state);
+  return { outcome, saved };
+}
+
 function onEngineEnd(result) {
   exercise = null;
 
@@ -176,7 +195,7 @@ function onEngineEnd(result) {
     dailyRun.index += 1;
     if (dailyRun.index < DAILY_PLAN.length) {
       const next = DAILY_PLAN[dailyRun.index];
-      launchEngine(next.id, next.options);
+      launchEngine(next.id, startOptions(next.id, next.options));
       return;
     }
 
@@ -190,20 +209,19 @@ function onEngineEnd(result) {
     dailyRun = null;
 
     const session = buildDailySession(parts);
-    const outcome = recordSession(state, session);
-    session.index = memoryIndex(state.records);
-    const saved = saveState(state);
+    session.index = sessionIndexOf(session);
+    const { outcome, saved } = commitSession(session);
+    const overall = memoryIndex(state.records);
     renderResult(session, outcome);
     showScreen("result");
-    announce(`Тренировка дня завершена. Индекс памяти ${session.index} из 100.`);
+    announce(`Тренировка дня завершена. Индекс тренировки ${session.index}, общий индекс памяти ${overall} из 100.`);
     if (!saved) toast("Не удалось сохранить прогресс. Проверьте настройки браузера.", "danger");
     return;
   }
 
   const session = buildSession(result);
-  const outcome = recordSession(state, session);
-  session.index = memoryIndex(state.records);
-  const saved = saveState(state);
+  session.index = sessionIndexOf(session);
+  const { outcome, saved } = commitSession(session);
   renderResult(session, outcome);
   showScreen("result");
   announce(`${session.exerciseTitle} завершена. Объём памяти: ${volumeLabel(session.exerciseId, session.volume)}.`);
@@ -225,12 +243,18 @@ function openPause() {
 }
 
 function resumeExercise() {
+  pendingNav = null;
   if (pauseDialog.open) pauseDialog.close();
   if (exercise && exercise.running) {
     exercise.resume();
     elements.stage.focus({ preventScroll: true });
   }
   announce("Продолжаем тренировку.");
+}
+
+function navigate(target) {
+  showScreen(target);
+  if (target === "progress") renderProgress();
 }
 
 function exitExercise() {
@@ -240,16 +264,13 @@ function exitExercise() {
     exercise = null;
   }
   dailyRun = null;
-  showScreen("exercises");
+  const target = pendingNav || "exercises";
+  pendingNav = null;
+  navigate(target);
   toast("Тренировка прервана. Результат не записан.", "warning");
 }
 
 /* Результат */
-function volumeBar(exerciseId, value) {
-  const max = exerciseId === "partiya" ? 3 : 8;
-  return Math.max(4, Math.min(100, Math.round((value / max) * 100)));
-}
-
 function buildMetricRow(row) {
   const item = document.createElement("div");
   item.className = "metric";
@@ -263,18 +284,22 @@ function buildMetricRow(row) {
   value.className = "metric__value";
   value.textContent = row.value;
   head.append(label, value);
+  item.appendChild(head);
 
-  const bar = document.createElement("div");
-  bar.className = "metric__bar";
-  const fill = document.createElement("span");
-  fill.style.setProperty("--value", `${Math.max(0, Math.min(100, row.bar))}%`);
-  bar.appendChild(fill);
+  if (row.bar !== null && row.bar !== undefined) {
+    const bar = document.createElement("div");
+    bar.className = "metric__bar";
+    const fill = document.createElement("span");
+    fill.style.setProperty("--value", `${Math.max(0, Math.min(100, row.bar))}%`);
+    bar.appendChild(fill);
+    item.appendChild(bar);
+  }
 
   const hint = document.createElement("span");
   hint.className = "metric__hint";
   hint.textContent = row.hint;
 
-  item.append(head, bar, hint);
+  item.appendChild(hint);
   return item;
 }
 
@@ -282,15 +307,15 @@ function dailyRows(session) {
   return session.parts.map((part) => ({
     label: part.exerciseTitle,
     value: volumeLabel(part.exerciseId, part.volume),
-    bar: volumeBar(part.exerciseId, part.volume),
+    bar: Math.round(volumeShare(part.exerciseId, part.volume) * 100),
     hint: `${part.accuracy}% точности · ${volumeUnit(part.exerciseId)}`,
   }));
 }
 
 function dailyRecommendation(session) {
-  const norm = (part) => part.volume / (part.exerciseId === "partiya" ? 3 : 8);
-  const weakest = [...session.parts].sort((a, b) => norm(a) - norm(b))[0];
-  return `Слабее всего — «${weakest.exerciseTitle}». ${recommendationFor(weakest)}`;
+  const score = (part) => volumeShare(part.exerciseId, part.volume) * 0.7 + ((part.accuracy || 0) / 100) * 0.3;
+  const weakest = [...session.parts].sort((a, b) => score(a) - score(b))[0];
+  return `Слабее всего: «${weakest.exerciseTitle}». ${recommendationFor(weakest)}`;
 }
 
 function renderResult(session, outcome) {
@@ -301,9 +326,9 @@ function renderResult(session, outcome) {
 
   const volumeEl = byId("result-volume");
   if (isDaily) {
-    byId("result-volume-label").textContent = "Индекс памяти";
+    byId("result-volume-label").textContent = "Индекс тренировки";
     volumeEl.textContent = String(session.index);
-    byId("result-unit").textContent = "из 100 · сводная оценка по трём упражнениям";
+    byId("result-unit").textContent = "из 100 · оценка по сегодняшним упражнениям";
   } else {
     byId("result-volume-label").textContent = "Объём памяти";
     volumeEl.textContent = volumeLabel(session.exerciseId, session.volume);
@@ -315,10 +340,11 @@ function renderResult(session, outcome) {
   const delta = byId("result-delta");
   if (isDaily) {
     const prev = memoryIndex(outcome.before);
+    const now = memoryIndex(state.records);
     delta.textContent =
-      session.index > prev
-        ? `Индекс вырос: было ${prev}, стало ${session.index}.`
-        : `Индекс ${session.index} из 100. Тренируйтесь, чтобы поднять его.`;
+      now > prev
+        ? `Общий индекс памяти вырос: было ${prev}, стало ${now}.`
+        : `Общий индекс памяти: ${now} из 100.`;
   } else {
     const prev = (outcome.before[session.exerciseId] && outcome.before[session.exerciseId].volume) || 0;
     if (outcome.isRecord) {
@@ -328,8 +354,10 @@ function renderResult(session, outcome) {
           : "Первый результат — уже рекорд.";
     } else if (prev > 0) {
       delta.textContent = `Личный рекорд: ${volumeLabel(session.exerciseId, prev)}.`;
+    } else if (session.volume > 0) {
+      delta.textContent = "Хорошее начало. Рекорд обновится, когда превысите этот результат.";
     } else {
-      delta.textContent = "Рекорд появится после первой тренировки.";
+      delta.textContent = "Пока без засчитанного объёма. Попробуйте ещё раз: важна точность.";
     }
   }
 
@@ -344,20 +372,19 @@ function renderResult(session, outcome) {
 }
 
 /* Прогресс */
-function sessionIndex(session) {
-  if (typeof session.index === "number") return session.index;
-  if (session.mode === "daily") return 0;
-  const max = session.exerciseId === "partiya" ? 3 : 8;
-  return Math.round(((session.volume || 0) / max) * 100);
-}
-
 function renderRecords() {
   const grid = byId("progress-records");
   grid.replaceChildren();
   EXERCISE_LIST.forEach((id) => {
     const spec = EXERCISES[id];
     const record = state.records[id];
-    const value = record.volume > 0 ? volumeLabel(id, record.volume) : "—";
+    let value = "—";
+    if (record.volume > 0) {
+      value =
+        id === "partiya" && record.accuracy > 0
+          ? `${volumeLabel(id, record.volume)} · ${record.accuracy}%`
+          : volumeLabel(id, record.volume);
+    }
 
     const card = document.createElement("div");
     card.className = "record-card";
@@ -397,7 +424,7 @@ function renderChart() {
 
   const chronological = [...latest].reverse();
   chronological.forEach((session) => {
-    const index = sessionIndex(session);
+    const index = sessionIndexOf(session);
     const bar = document.createElement("div");
     bar.className = "chart__bar";
     bar.title = `${formatDate(session.date)}: индекс ${index}`;
@@ -410,7 +437,7 @@ function renderChart() {
 
   chart.setAttribute(
     "aria-label",
-    `Индекс памяти за последние тренировки: ${chronological.map((s) => sessionIndex(s)).join(", ")}`
+    `Индекс памяти за последние тренировки: ${chronological.map((s) => sessionIndexOf(s)).join(", ")}`
   );
 }
 
@@ -432,7 +459,7 @@ function renderHistory() {
 
     const volumeText =
       session.mode === "daily"
-        ? `${session.parts.length} ${plural(session.parts.length, "упражнение", "упражнения", "упражнений")}`
+        ? `индекс ${sessionIndexOf(session)}`
         : volumeLabel(session.exerciseId, session.volume);
 
     const cells = [
@@ -487,6 +514,7 @@ function applyMotionSetting() {
 function syncSettingsInputs() {
   soundInput.checked = state.settings.sound;
   motionInput.checked = state.settings.reduceMotion;
+  if (slowInput) slowInput.checked = Boolean(state.settings.slowMode);
 }
 
 /* Навигация */
@@ -495,13 +523,13 @@ document.querySelectorAll("[data-nav]").forEach((button) => {
     event.preventDefault();
     const target = button.dataset.nav;
     if (!target || target === "game") return;
-    if (exercise) {
-      exercise.stop();
-      exercise = null;
+    if (exercise && exercise.running) {
+      pendingNav = target;
+      openPause();
+      return;
     }
     dailyRun = null;
-    showScreen(target);
-    if (target === "progress") renderProgress();
+    navigate(target);
   });
 });
 
@@ -567,9 +595,23 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) openPause();
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== STORAGE_KEY) return;
+  state = loadState();
+  applyMotionSetting();
+  syncSettingsInputs();
+  if (currentScreen() === "progress") renderProgress();
+});
+
 /* Настройки: тумблеры и сброс */
 soundInput.addEventListener("change", () => {
-  state.settings.sound = soundInput.checked;
+  const checked = soundInput.checked;
+  state = loadState();
+  state.settings.sound = checked;
   const saved = saveState(state);
   if (state.settings.sound) {
     initAudio();
@@ -580,7 +622,9 @@ soundInput.addEventListener("change", () => {
 });
 
 motionInput.addEventListener("change", () => {
-  state.settings.reduceMotion = motionInput.checked;
+  const checked = motionInput.checked;
+  state = loadState();
+  state.settings.reduceMotion = checked;
   applyMotionSetting();
   const saved = saveState(state);
   announce(
@@ -590,6 +634,21 @@ motionInput.addEventListener("change", () => {
   );
   if (!saved) toast("Не удалось сохранить настройку.", "danger");
 });
+
+if (slowInput) {
+  slowInput.addEventListener("change", () => {
+    const checked = slowInput.checked;
+    state = loadState();
+    state.settings.slowMode = checked;
+    const saved = saveState(state);
+    announce(
+      state.settings.slowMode
+        ? "Медленный показ деталей включён."
+        : "Обычная скорость показа деталей."
+    );
+    if (!saved) toast("Не удалось сохранить настройку.", "danger");
+  });
+}
 
 byId("btn-reset").addEventListener("click", () => {
   confirmDialog.returnValue = "";
@@ -602,6 +661,7 @@ byId("confirm-cancel").addEventListener("click", () => {
 
 confirmDialog.addEventListener("close", () => {
   if (confirmDialog.returnValue !== "confirm") return;
+  state = loadState();
   clearProgress(state);
   const saved = saveState(state);
   renderProgress();
@@ -615,3 +675,7 @@ applyMotionSetting();
 syncSettingsInputs();
 renderProgress();
 showScreen("onboarding", { focus: false });
+if (state.migratedFrom) {
+  saveState(state);
+  toast("Формат прогресса обновился, старые результаты сброшены. Настройки сохранены.", "warning");
+}

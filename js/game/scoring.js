@@ -1,9 +1,10 @@
 /* Сборка сессии, метрики результата и рекомендация.
    Метрики — про память: объём, точность. Время ответа — вторично. */
+import { volumeShare } from "./config.js";
 
 export function volumeLabel(exerciseId, volume) {
   if (volume === null || volume === undefined) return "—";
-  if (exerciseId === "partiya") return `${volume}-back`;
+  if (exerciseId === "partiya") return volume > 0 ? `${volume}-back` : "не засчитан";
   if (exerciseId === "sborka") return `${volume} ${spanWord(volume)}`;
   if (exerciseId === "raskladka") return `${volume} ${positionWord(volume)}`;
   return String(volume);
@@ -77,21 +78,15 @@ export function buildDailySession(parts, { date = new Date() } = {}) {
   };
 }
 
-/* Полоса для метрики объёма: нормируем по потолкам упражнений. */
-function volumeBar(exerciseId, volume) {
-  const max = exerciseId === "partiya" ? 3 : 8;
-  return Math.max(4, Math.min(100, Math.round((volume / max) * 100)));
-}
-
 export function metricRows(session) {
   const rows = [
     {
       label: "Объём памяти",
       value: volumeLabel(session.exerciseId, session.volume),
-      bar: volumeBar(session.exerciseId, session.volume),
+      bar: Math.round(volumeShare(session.exerciseId, session.volume) * 100),
       hint:
         session.exerciseId === "partiya"
-          ? "уровень n-back, который вы держите"
+          ? "уровень n-back, который вы удержали"
           : session.exerciseId === "sborka"
           ? "самая длинная удержанная последовательность"
           : "больше всего верно восстановленных позиций за раунд",
@@ -108,21 +103,21 @@ export function metricRows(session) {
     rows.push({
       label: "Время ответа",
       value: session.avgRt ? `${session.avgRt} мс` : "—",
-      bar: session.avgRt ? Math.max(6, Math.min(100, Math.round(100 - (session.avgRt - 250) / 25))) : 0,
+      bar: null,
       hint: "среднее время ответа — вторичный показатель",
     });
   } else if (session.exerciseId === "sborka") {
     rows.push({
       label: "Попыток",
       value: String(session.rounds || 0),
-      bar: Math.min(100, (session.rounds || 0) * 20),
+      bar: null,
       hint: "завершённых попыток за сессию",
     });
   } else {
     rows.push({
       label: "Раундов",
       value: String(session.rounds || 0),
-      bar: Math.min(100, (session.rounds || 0) * 16),
+      bar: null,
       hint: "раскладок за сессию",
     });
   }
@@ -135,12 +130,12 @@ export function recommendationFor(session) {
 
   if (session.exerciseId === "partiya") {
     if (accuracy < 60) {
-      return "Пока трудно удерживать N шагов. Оставайтесь на 1-back, пока точность не дойдёт до 80% — это и есть тренировка.";
+      return "Пока трудно удерживать N шагов. Не спешите: проговаривайте про себя каждую деталь — игра сама поднимет уровень, когда точность дойдёт до 80%.";
     }
     if (accuracy < 80) {
       return "Почти получается. Проговорите про себя деталь и отвечайте спокойно: цель — 80% точности, тогда уровень вырастет.";
     }
-    return "Точность уверенная. Попробуйте задержаться на 2-back и 3-back — именно там растёт объём рабочей памяти.";
+    return "Точность уверенная. Игра поднимет вас до 2-back и 3-back — именно там растёт объём рабочей памяти.";
   }
 
   if (session.exerciseId === "sborka") {
